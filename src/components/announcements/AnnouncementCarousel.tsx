@@ -3,12 +3,11 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperInstance } from 'swiper';
-import { A11y, Autoplay, Navigation } from 'swiper/modules';
+import { A11y, Autoplay, Keyboard } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { announcements, services } from '@/data/studio';
 import { priceLabel } from '@/lib/studio';
 import 'swiper/css';
-import 'swiper/css/navigation';
 
 export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { onSelectService: (slug: string) => void; onSelectProducts: () => void }) {
   const swiperApi = useRef<SwiperInstance>(null);
@@ -42,15 +41,14 @@ export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { on
       <Swiper
         aria-label="Carrusel de anuncios"
         className="studio-slider"
-        modules={[A11y, Autoplay, Navigation]}
+        modules={[A11y, Autoplay, Keyboard]}
         onSwiper={(swiper) => {
           swiperApi.current = swiper;
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) swiper.autoplay.stop();
         }}
-        autoplay={{ delay: 5000, pauseOnMouseEnter: true, disableOnInteraction: true }}
+        autoplay={{ delay: 5000, pauseOnMouseEnter: true, disableOnInteraction: false }}
         rewind
-        navigation
-        a11y={{ prevSlideMessage: 'Anuncio anterior', nextSlideMessage: 'Siguiente anuncio' }}
+        keyboard={{ enabled: true, onlyInViewport: true }}
         speed={reducedMotion ? 0 : 420}
       >
         {slides.map((item) => {

@@ -31,7 +31,7 @@ export function StudioPage() {
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <header className="studio-header">
         <nav className="studio-nav studio-shell" aria-label="Navegación principal">
-          <a href="#" onClick={() => setMobileOpen(false)}><BrandLogo className="block w-25 sm:w-28" /></a>
+          <a href="#" onClick={() => setMobileOpen(false)}><BrandLogo className="nav-brand block w-25 sm:w-28" /></a>
           <ul id="studio-navigation" className={`studio-nav-links ${mobileOpen ? 'is-open' : ''}`}>
             <li><a href="#" onClick={() => setMobileOpen(false)}>Inicio</a></li>
             {navigation.map(([label, id]) => <li key={id}><a href={`#${id}`} onClick={() => setMobileOpen(false)}>{label}</a></li>)}
@@ -101,8 +101,10 @@ export function StudioPage() {
                 <div className="service-card-body">
                   <p className="eyebrow">{service.category}</p>
                   <h3>{service.name}</h3>
-                  {service.durationMinutes && <p>Duración estimada: {durationLabel(service)}</p>}
-                  {service.diagnosis && <p>Diagnóstico previo</p>}
+                  <div className="catalog-card-details">
+                    {service.durationMinutes && <p>Duración estimada: {durationLabel(service)}</p>}
+                    {service.diagnosis && <p>Diagnóstico previo</p>}
+                  </div>
                   <div className="card-bottom">
                     <strong>{priceLabel(service) || 'Consultar precio'}</strong>
                     <a className="text-link" href="#reservas" onClick={() => {

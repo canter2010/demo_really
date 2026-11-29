@@ -9,6 +9,22 @@ import { diagnosisNotice, modalities, services } from '@/data/studio';
 import { saveAppointmentReminder } from './AppointmentReminder';
 import { boliviaDate, durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
 
+function looksLikeLink(value: string) {
+  return /^[a-z][a-z\d+.-]*:\/\/|^www\./i.test(value);
+}
+
+function isGoogleMapsLink(value: string) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+    if (['maps.app.goo.gl', 'maps.google.com'].includes(url.hostname)) return true;
+    return ['www.google.com', 'google.com', 'goo.gl'].includes(url.hostname)
+      && (url.pathname === '/maps' || url.pathname.startsWith('/maps/'));
+  } catch {
+    return false;
+  }
+}
+
 const schema = z.object({
   name: z.string().trim().min(1, 'Escribe tu nombre completo.'),
   service: z.string().min(1, 'Selecciona un servicio.'),
@@ -24,8 +40,12 @@ const schema = z.object({
   if (service?.variants && !service.variants.includes(data.variant)) {
     context.addIssue({ code: 'custom', path: ['variant'], message: 'Selecciona un tipo de ondulación.' });
   }
-  if (data.modality === 'Domicilio' && !data.address) {
-    context.addIssue({ code: 'custom', path: ['address'], message: 'Escribe la dirección para la atención a domicilio.' });
+  if (data.modality === 'Domicilio') {
+    if (!data.address) {
+      context.addIssue({ code: 'custom', path: ['address'], message: 'Escribe la dirección o pega el enlace de Google Maps.' });
+    } else if (looksLikeLink(data.address) && !isGoogleMapsLink(data.address)) {
+      context.addIssue({ code: 'custom', path: ['address'], message: 'Pega un enlace válido de Google Maps o escribe la dirección.' });
+    }
   }
 });
 
@@ -37,8 +57,10 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   const pendingRequest = useRef(false);
   const [reserving, setReserving] = useState(false);
   const [reservationError, setReservationError] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<{ message: string; failed?: boolean }>();
   const attempt = useRef<{ key: string; requestId: string } | undefined>(undefined);
-  const { register, control, setValue, setError, handleSubmit, formState: { errors } } = useForm<Booking>({
+  const { register, control, getValues, setValue, setError, handleSubmit, formState: { errors } } = useForm<Booking>({
     resolver: zodResolver(schema), defaultValues,
   });
   const selected = useWatch({ control, name: 'service' });
@@ -67,6 +89,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
     return () => controller.abort();
   }, [availabilityKey, query]);
 
+
   useEffect(() => {
     if (!selection) return;
     setValue('service', selection.slug, { shouldValidate: true });
@@ -75,8 +98,36 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   }, [selection, setValue]);
   const service = services.find(({ slug }) => slug === selected);
 
+  function fillCurrentLocation() {
+    if (!window.isSecureContext || !navigator.geolocation) {
+      setLocationNotice({ message: 'Este navegador no puede acceder a tu ubicación desde aquí.', failed: true });
+      return;
+    }
+
+    const enteredAddress = getValues('address');
+    const isStillEditingLocation = () => getValues('modality') === 'Domicilio' && getValues('address') === enteredAddress;
+    setLocating(true);
+    setLocationNotice(undefined);
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setLocating(false);
+      if (!isStillEditingLocation()) return;
+      const query = new URLSearchParams({ api: '1', query: coords.latitude + ',' + coords.longitude });
+      setValue('address', 'https://www.google.com/maps/search/?' + query.toString(), { shouldDirty: true, shouldValidate: true });
+      setLocationNotice({ message: 'Ubicación agregada a la solicitud.' });
+    }, (error) => {
+      setLocating(false);
+      if (!isStillEditingLocation()) return;
+      const message = error.code === error.PERMISSION_DENIED
+        ? 'Activa el permiso de ubicación para este sitio en tu navegador.'
+        : error.code === error.TIMEOUT
+          ? 'La búsqueda de ubicación tardó demasiado. Puedes volver a intentarlo.'
+          : 'El dispositivo no pudo determinar tu posición.';
+      setLocationNotice({ message, failed: true });
+    }, { timeout: 20000 });
+  }
+
   async function submit(data: Booking) {
-    if (pendingRequest.current) return;
+    if (pendingRequest.current || locating) return;
     const booked = services.find(({ slug }) => slug === data.service);
     if (!booked) return;
     const message = [
@@ -84,7 +135,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
       `Nombre: ${data.name}`, `Servicio: ${booked.name}`,
       booked.variants && `Variante: ${data.variant}`, `Modalidad: ${data.modality}`,
       `Fecha: ${data.date}`, `Hora: ${data.time}`,
-      data.modality === 'Domicilio' && `Dirección: ${data.address}`,
+      data.modality === 'Domicilio' && `${isGoogleMapsLink(data.address) ? 'Ubicación en Google Maps' : 'Dirección'}: ${data.address}`,
       data.modality === 'Domicilio' && data.references && `Referencias: ${data.references}`,
       data.notes && `Observaciones: ${data.notes}`,
       booked.diagnosis && `Diagnóstico previo: solicito una evaluación. ${priceLabel(booked)}; cotización final pendiente.`,
@@ -161,7 +212,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
         <div className="modality-options">
           {modalities.map((item, index) => {
             const Icon = modalityIcons[index];
-            return <label key={item} className="modality"><input type="radio" value={item} {...register('modality')} {...a11y('modality')} /><Icon size={20} aria-hidden="true" />{item}</label>;
+            return <label key={item} className="modality"><input type="radio" value={item} {...register('modality', { onChange: (event) => { if (event.target.value !== 'Domicilio') setLocationNotice(undefined); } })} {...a11y('modality')} /><Icon size={20} aria-hidden="true" />{item}</label>;
           })}
         </div>
         {field('modality')}
@@ -180,14 +231,30 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
         </div>
       </div>
       {modality === 'Domicilio' && (
-        <div className="field-grid">
-          <label><span id="booking-address-label">Dirección</span><input aria-labelledby="booking-address-label" autoComplete="street-address" {...register('address')} {...a11y('address')} />{field('address')}</label>
-          <label>Referencias<input {...register('references')} /></label>
+        <div className="booking-domicile">
+          <div className="booking-address">
+            <label htmlFor="booking-address">Dirección</label>
+            <div className="booking-address-control">
+              <input id="booking-address" placeholder="Escribe o pega el enlace" {...register('address', { onChange: () => setLocationNotice(undefined) })} {...a11y('address')} />
+              <button className="booking-address-map" type="button" disabled={locating} onClick={fillCurrentLocation}>
+                <MapPin size={14} aria-hidden="true" />{locating ? 'Buscando…' : 'Usar mi ubicación actual'}
+              </button>
+            </div>
+            {field('address')}
+            {locationNotice && (
+              <p role="status">
+                {locationNotice.message}
+                {locationNotice.failed && <> Escribe la dirección o <a className="text-link" href="https://www.google.com/maps" target="_blank" rel="noreferrer">copia un enlace de Google Maps</a>.</>}
+              </p>
+            )}
+          </div>
+          <label>Descripción de la casa (opcional)<textarea rows={2} placeholder="Ej. portón negro junto a la esquina" {...register('references')} /></label>
         </div>
       )}
-      {modality === 'Domicilio' && <p>Traslado por confirmar.</p>}
       <label>¿Qué te gustaría que mejoremos? (opcional)<textarea placeholder={service?.diagnosis ? 'Por ejemplo, quiero un color más uniforme o rizos más definidos' : 'Por ejemplo, quiero un corte más fácil de peinar'} rows={3} {...register('notes')} /></label>
-      <div><button className="studio-button primary-button" type="submit" disabled={reserving}>{reserving ? 'Comprobando hora…' : 'Solicitar cita'}</button></div>
+      <div className="booking-submit">
+        <button className="studio-button primary-button" type="submit" disabled={reserving || locating}>{reserving ? 'Comprobando hora…' : 'Solicitar cita'}</button>
+      </div>
       {reservationError && !errors.time && <p className="field-error" role="alert">{reservationError}</p>}
     </form>
   );
