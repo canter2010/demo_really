@@ -143,8 +143,8 @@ export function StudioPage() {
           <div className="booking-layout">
             <aside className="booking-location" aria-label="Ubicación de la casa del estilista">
               <h3>Casa del estilista</h3>
-              <a className="studio-button outline-button" href={site.homeMapsUrl} target="_blank" rel="noreferrer">
-                Abrir en Google Maps <ArrowUpRight size={16} aria-hidden="true" />
+              <a className="studio-button booking-map-button" href={site.homeMapsUrl} aria-label="Abrir en Google Maps" target="_blank" rel="noreferrer">
+                Google Maps <ArrowUpRight size={16} aria-hidden="true" />
               </a>
             </aside>
             <BookingForm selection={selection} />

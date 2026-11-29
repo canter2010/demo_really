@@ -323,6 +323,22 @@ body {
 
 .booking-layout { display: grid; align-items: start; gap: 1rem; }
 .booking-location { display: grid; justify-items: start; gap: .55rem; padding: .85rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--card); }
+.booking-map-button {
+  background-color: var(--background);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  color: var(--accent);
+  white-space: nowrap;
+}
+.booking-map-button:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+}
+@media (max-width: 760px) {
+  .booking-location { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .booking-map-button { gap: .35rem; padding-inline: .7rem; }
+}
+
 @media (min-width: 761px) {
   .booking-layout { grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); }
 }
