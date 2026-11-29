@@ -20,3 +20,17 @@ export function priceLabel(service: Service) {
   if (service.price === undefined) return '';
   return `${service.diagnosis ? 'Desde ' : ''}${service.price} Bs`;
 }
+
+function formatMinutes(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return [hours ? hours + ' h' : '', remainder ? remainder + ' min' : ''].filter(Boolean).join(' ');
+}
+
+export function durationLabel(service: Service) {
+  if (!service.durationMinutes) return undefined;
+  const maximum = formatMinutes(service.durationMinutes);
+  return service.minimumDurationMinutes
+    ? formatMinutes(service.minimumDurationMinutes) + ' a ' + maximum
+    : maximum;
+}

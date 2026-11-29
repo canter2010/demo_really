@@ -3,49 +3,55 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperInstance } from 'swiper';
-import { A11y, Autoplay, Navigation, Pagination } from 'swiper/modules';
+import { A11y, Autoplay, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { announcements, services } from '@/data/studio';
 import { priceLabel } from '@/lib/studio';
 import 'swiper/css';
 import 'swiper/css/navigation';
-import 'swiper/css/pagination';
 
 export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { onSelectService: (slug: string) => void; onSelectProducts: () => void }) {
   const swiperApi = useRef<SwiperInstance>(null);
-  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setPaused(preference.matches);
+    const sync = () => {
+      setReducedMotion(preference.matches);
+      const autoplay = swiperApi.current?.autoplay;
+      if (preference.matches) autoplay?.stop();
+      else autoplay?.start();
+    };
     sync();
     preference.addEventListener('change', sync);
     return () => preference.removeEventListener('change', sync);
   }, []);
-
-  useEffect(() => {
-    const autoplay = swiperApi.current?.autoplay;
-    if (paused) autoplay?.stop();
-    else autoplay?.start();
-  }, [paused]);
 
   const slides = announcements.filter((item) => item.active)
     .sort((first, second) => second.priority - first.priority);
   if (!slides.length) return null;
 
   return (
-    <div className="announcement-carousel">
+    <div
+      className="announcement-carousel"
+      onFocusCapture={() => swiperApi.current?.autoplay.pause()}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) swiperApi.current?.autoplay.resume();
+      }}
+    >
       <Swiper
         aria-label="Carrusel de anuncios"
         className="studio-slider"
-        modules={[A11y, Autoplay, Navigation, Pagination]}
-        onSwiper={(swiper) => { swiperApi.current = swiper; if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) swiper.autoplay.stop(); }}
-        autoplay={{ delay: 6000, disableOnInteraction: false, pauseOnMouseEnter: true, waitForTransition: false }}
+        modules={[A11y, Autoplay, Navigation]}
+        onSwiper={(swiper) => {
+          swiperApi.current = swiper;
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) swiper.autoplay.stop();
+        }}
+        autoplay={{ delay: 5000, pauseOnMouseEnter: true, disableOnInteraction: true }}
         rewind
         navigation
-        pagination={{ clickable: true }}
-        a11y={{ prevSlideMessage: 'Anuncio anterior', nextSlideMessage: 'Siguiente anuncio', paginationBulletMessage: 'Ir al anuncio {{index}}' }}
-        speed={0}
+        a11y={{ prevSlideMessage: 'Anuncio anterior', nextSlideMessage: 'Siguiente anuncio' }}
+        speed={reducedMotion ? 0 : 420}
       >
         {slides.map((item) => {
           const service = services.find(({ slug }) => slug === item.serviceSlug);
@@ -69,9 +75,6 @@ export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { on
           );
         })}
       </Swiper>
-      <button type="button" className="text-link announcement-playback" onClick={() => setPaused((value) => !value)}>
-        {paused ? 'Reproducir anuncios' : 'Pausar anuncios'}
-      </button>
     </div>
   );
 }

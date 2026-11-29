@@ -7,7 +7,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { diagnosisNotice, modalities, services } from '@/data/studio';
 import { saveAppointmentReminder } from './AppointmentReminder';
-import { boliviaDate, priceLabel, whatsappUrl } from '@/lib/studio';
+import { boliviaDate, durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Escribe tu nombre completo.'),
@@ -34,27 +34,49 @@ const modalityIcons = [House, MapPin, Building2];
 const defaultValues: Booking = { name: '', service: '', variant: '', modality: '', date: '', time: '', address: '', references: '', notes: '' };
 
 export function BookingForm({ selection }: { selection?: { slug: string } }) {
-  const formRef = useRef<HTMLFormElement>(null);
   const pendingRequest = useRef(false);
   const [reserving, setReserving] = useState(false);
   const [reservationError, setReservationError] = useState('');
-  const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const [review, setReview] = useState<{ message: string; requestId: string; selection: typeof selection; reminder: Pick<Booking, 'service' | 'date' | 'time'> }>();
-  const preview = review && review.selection === selection ? review.message : '';
-  const reviewUrl = preview ? whatsappUrl(preview) : undefined;
+  const attempt = useRef<{ key: string; requestId: string } | undefined>(undefined);
   const { register, control, setValue, setError, handleSubmit, formState: { errors } } = useForm<Booking>({
     resolver: zodResolver(schema), defaultValues,
   });
   const selected = useWatch({ control, name: 'service' });
   const modality = useWatch({ control, name: 'modality' });
+  const date = useWatch({ control, name: 'date' });
+  const [availability, setAvailability] = useState<{ key: string; times?: string[] }>();
+  const [revision, setRevision] = useState(0);
+  const query = selected && date ? new URLSearchParams({ date, service: selected }).toString() : '';
+  const availabilityKey = query + ':' + revision;
+  const result = query && availability?.key === availabilityKey ? availability : undefined;
+
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    async function loadTimes() {
+      try {
+        const response = await fetch('/api/appointments?' + query, { signal: controller.signal, cache: 'no-store' });
+        if (!response.ok) throw new Error('Availability request failed');
+        const { times } = await response.json() as { times: string[] };
+        if (!controller.signal.aborted) setAvailability({ key: availabilityKey, times });
+      } catch {
+        if (!controller.signal.aborted) setAvailability({ key: availabilityKey });
+      }
+    }
+    void loadTimes();
+    return () => controller.abort();
+  }, [availabilityKey, query]);
+
   useEffect(() => {
     if (!selection) return;
     setValue('service', selection.slug, { shouldValidate: true });
     setValue('variant', '');
+    setValue('time', '');
   }, [selection, setValue]);
   const service = services.find(({ slug }) => slug === selected);
 
-  function submit(data: Booking) {
+  async function submit(data: Booking) {
+    if (pendingRequest.current) return;
     const booked = services.find(({ slug }) => slug === data.service);
     if (!booked) return;
     const message = [
@@ -68,44 +90,45 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
       booked.diagnosis && `Diagnóstico previo: solicito una evaluación. ${priceLabel(booked)}; cotización final pendiente.`,
       'Quedo pendiente de la confirmación de mi cita.',
     ].filter(Boolean).join('\n');
-    setReservationError('');
-    setReview({ message, requestId: crypto.randomUUID(), selection, reminder: { service: data.service, date: data.date, time: data.time } });
-  }
+    const url = whatsappUrl(message);
+    if (!url) {
+      setReservationError('WhatsApp pendiente de configuración.');
+      return;
+    }
 
-  useEffect(() => {
-    if (preview) reviewHeading.current?.focus();
-  }, [preview]);
-
-  async function reserveAndOpenWhatsApp() {
-    if (!review || !reviewUrl || pendingRequest.current) return;
+    const reminder = { service: data.service, date: data.date, time: data.time };
+    const slot = { ...reminder, modality: data.modality };
+    const key = JSON.stringify(slot);
+    if (attempt.current?.key !== key) {
+      attempt.current = { key, requestId: crypto.randomUUID() };
+    }
+    const { requestId } = attempt.current;
     pendingRequest.current = true;
     setReserving(true);
     setReservationError('');
-    const popup = window.open('about:blank', '_blank');
-    if (popup) popup.opener = null;
 
     try {
       const response = await fetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date: review.reminder.date, time: review.reminder.time, requestId: review.requestId }),
+        body: JSON.stringify({ ...slot, requestId }),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        setReservationError(result?.message || 'No pudimos comprobar la hora. Intenta de nuevo.');
+        const error = result?.message || 'No pudimos comprobar la hora. Intenta de nuevo.';
         if (response.status === 409 || response.status === 400) {
-          setReview(undefined);
-          setError('time', { type: 'server', message: result?.message || 'Elige otra hora.' }, { shouldFocus: true });
+          setValue('time', '');
+          setRevision((value) => value + 1);
+          setError('time', { type: 'server', message: error }, { shouldFocus: true });
+        } else {
+          setReservationError(error);
         }
-        popup?.close();
         return;
       }
-      saveAppointmentReminder(review.reminder);
-      if (popup && !popup.closed) popup.location.replace(reviewUrl);
-      else window.location.assign(reviewUrl);
+      saveAppointmentReminder({ ...reminder, modality: modalities.find((item) => item === data.modality) });
+      window.location.assign(url);
     } catch {
-      popup?.close();
-      setReservationError('No pudimos comprobar la hora. Intenta de nuevo.');
+      setReservationError('No pudimos completar la solicitud. Intenta de nuevo.');
     } finally {
       pendingRequest.current = false;
       setReserving(false);
@@ -115,10 +138,10 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   const field = (name: keyof Booking) => errors[name] && <p id={`${name}-error`} className="field-error">{errors[name]?.message}</p>;
   const a11y = (name: keyof Booking) => ({ 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? `${name}-error` : undefined });
   return (
-    <form ref={formRef} className="booking-form studio-card" onSubmit={handleSubmit(submit)} onChange={() => { setReview(undefined); setReservationError(''); }} noValidate>
+    <form className="booking-form studio-card" onSubmit={(event) => void handleSubmit(submit)(event)} onChange={() => setReservationError('')} noValidate>
       <div className="field-grid">
         <label>Nombre completo<input autoComplete="name" {...register('name')} {...a11y('name')} />{field('name')}</label>
-        <label>Servicio<select {...register('service', { onChange: () => setValue('variant', '') })} {...a11y('service')}>
+        <label>Servicio<select {...register('service', { onChange: () => { setValue('variant', ''); setValue('time', ''); } })} {...a11y('service')}>
           <option value="">Selecciona un servicio</option>
           {services.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
         </select>{field('service')}</label>
@@ -129,6 +152,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
       </div>
       {service && <div className="booking-notice">
         <strong>{service.name}{service.price !== undefined && <> · {priceLabel(service)}</>}</strong>
+        {service.durationMinutes && <p>Duración estimada: {durationLabel(service)}.</p>}
         {service.priceNote && <p>{service.priceNote}</p>}
         {service.diagnosis && <p>{diagnosisNotice}</p>}
       </div>}
@@ -142,28 +166,29 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
         </div>
         {field('modality')}
       </fieldset>
-      <div className="field-grid">
-        <label>Fecha preferida<input type="date" min={boliviaDate()} {...register('date')} {...a11y('date')} />{field('date')}</label>
-        <label>Hora preferida<input type="time" {...register('time')} {...a11y('time')} />{field('time')}</label>
-        {modality === 'Domicilio' && <>
+      <div className="field-grid booking-time-fields">
+        <label>Fecha preferida<input type="date" min={boliviaDate()} {...register('date', { onChange: () => setValue('time', '') })} {...a11y('date')} />{field('date')}</label>
+        <div>
+          <label>Hora preferida
+            <select {...register('time')} {...a11y('time')} disabled={!result?.times?.length}>
+              <option value="">{!query ? 'Elige servicio y fecha' : !result ? 'Consultando horarios…' : !result.times ? 'Horarios no disponibles' : !result.times.length ? 'Sin horarios libres' : 'Selecciona una hora'}</option>
+              {result?.times?.map((time) => <option key={time} value={time}>{time}</option>)}
+            </select>
+          </label>
+          {field('time')}
+          {result && !result.times && <button className="text-link" type="button" onClick={() => setRevision((value) => value + 1)}>Volver a consultar</button>}
+        </div>
+      </div>
+      {modality === 'Domicilio' && (
+        <div className="field-grid">
           <label><span id="booking-address-label">Dirección</span><input aria-labelledby="booking-address-label" autoComplete="street-address" {...register('address')} {...a11y('address')} />{field('address')}</label>
           <label>Referencias<input {...register('references')} /></label>
-        </>}
-      </div>
+        </div>
+      )}
       {modality === 'Domicilio' && <p>Traslado por confirmar.</p>}
       <label>¿Qué te gustaría que mejoremos? (opcional)<textarea placeholder={service?.diagnosis ? 'Por ejemplo, quiero un color más uniforme o rizos más definidos' : 'Por ejemplo, quiero un corte más fácil de peinar'} rows={3} {...register('notes')} /></label>
-      <p>El estudio confirma el horario y el precio por WhatsApp.</p>
-      <div><button className="studio-button primary-button" type="submit" disabled={reserving}>Revisar mi solicitud</button></div>
+      <div><button className="studio-button primary-button" type="submit" disabled={reserving}>{reserving ? 'Comprobando hora…' : 'Solicitar cita'}</button></div>
       {reservationError && !errors.time && <p className="field-error" role="alert">{reservationError}</p>}
-      {preview && <div className="booking-review" aria-labelledby="booking-review-title">
-        <h3 id="booking-review-title" tabIndex={-1} ref={reviewHeading}>Revisa tu solicitud</h3>
-        <p>{reviewUrl ? 'Revisa los datos y envía el mensaje por WhatsApp.' : 'WhatsApp pendiente de configuración.'}</p>
-        <pre className="message-preview">{preview}</pre>
-        <div className="studio-actions">
-          {reviewUrl && <button className="studio-button primary-button" type="button" disabled={reserving} onClick={reserveAndOpenWhatsApp}>{reserving ? 'Comprobando hora…' : 'Abrir WhatsApp'}</button>}
-          <button className="studio-button" type="button" disabled={reserving} onClick={() => { setReview(undefined); formRef.current?.querySelector('input')?.focus(); }}>Editar solicitud</button>
-        </div>
-      </div>}
     </form>
   );
 }

@@ -11,6 +11,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       defaultTheme={theme.defaultTheme}
       storageKey={theme.storageKey}
       enableSystem
+      enableColorScheme={false}
     >
       {children}
     </NextThemesProvider>

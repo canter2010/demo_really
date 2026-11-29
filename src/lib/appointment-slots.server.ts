@@ -2,8 +2,9 @@ import { mkdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import postgres from 'postgres';
+import { bookingOpeningTime, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
 
-type Slot = { date: string; time: string; requestId: string };
+type Slot = { date: string; time: string; requestId: string; durationMinutes: number };
 const schema = `
   CREATE TABLE IF NOT EXISTS studio_appointment_slots (
     appointment_date TEXT NOT NULL,
@@ -12,35 +13,35 @@ const schema = `
     PRIMARY KEY (appointment_date, appointment_time)
   )
 `;
-const reserve = `
-  INSERT INTO studio_appointment_slots (appointment_date, appointment_time, request_id)
-  VALUES
-`;
-const conflict = `
-  ON CONFLICT (appointment_date, appointment_time) DO UPDATE
-  SET request_id = excluded.request_id
-  WHERE studio_appointment_slots.request_id = excluded.request_id
-  RETURNING request_id
+const intervalSchema = `
+  CREATE TABLE IF NOT EXISTS studio_appointment_intervals (
+    request_id TEXT PRIMARY KEY NOT NULL,
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL
+  )
 `;
 
+// A legacy row contains only the appointment start, so use the longest
+// service duration when deciding whether it intersects a new interval.
+const legacyClock = "(appointment_date || 'T' || appointment_time)";
+const scheduleLock = 1832752041;
 let local: DatabaseSync | undefined;
 const remote = process.env.DATABASE_URL ? postgres(process.env.DATABASE_URL, { max: 2 }) : undefined;
 let ready: Promise<unknown> | undefined;
 
-export async function reserveAppointmentSlot({ date, time, requestId }: Slot) {
-  if (remote) {
-    ready ??= remote.begin(async (transaction) => {
-      await transaction`SELECT pg_advisory_xact_lock(1832752041)`;
-      await transaction.unsafe(schema);
-    }).catch((error: unknown) => {
-      ready = undefined;
-      throw error;
-    });
-    await ready;
-    const rows = await remote.unsafe(reserve + '($1, $2, $3)' + conflict, [date, time, requestId]);
-    return rows.length === 1;
-  }
+function prepareRemote(connection: NonNullable<typeof remote>) {
+  ready ??= connection.begin(async (transaction) => {
+    await transaction`SELECT pg_advisory_xact_lock(${scheduleLock})`;
+    await transaction.unsafe(schema);
+    await transaction.unsafe(intervalSchema);
+  }).catch((error: unknown) => {
+    ready = undefined;
+    throw error;
+  });
+  return ready;
+}
 
+function getLocalDatabase() {
   if (process.env.VERCEL) throw new Error('Configure DATABASE_URL on Vercel.');
 
   if (!local) {
@@ -49,7 +50,123 @@ export async function reserveAppointmentSlot({ date, time, requestId }: Slot) {
     const database = new DatabaseSync(path);
     database.exec('PRAGMA busy_timeout = 5000');
     database.exec(schema);
+    database.exec(intervalSchema);
     local = database;
   }
-  return Boolean(local.prepare(reserve + '(?, ?, ?)' + conflict).get(date, time, requestId));
+
+  return local;
+}
+
+export async function reserveAppointmentSlot({ date, time, requestId, durationMinutes }: Slot) {
+  const start = shiftBookingTime(date, time, -preparationMinutes);
+  const end = shiftBookingTime(date, time, durationMinutes);
+  const legacyLowerBound = shiftBookingTime(date, time, -preparationMinutes - legacyDurationMinutes);
+  const legacyUpperBound = shiftBookingTime(date, time, durationMinutes + preparationMinutes);
+
+  if (remote) {
+    await prepareRemote(remote);
+
+    return remote.begin(async (transaction) => {
+      await transaction`SELECT pg_advisory_xact_lock(${scheduleLock})`;
+      const [existing] = await transaction`
+        SELECT starts_at, ends_at FROM studio_appointment_intervals WHERE request_id = ${requestId}
+      `;
+      if (existing) return existing.starts_at === start && existing.ends_at === end;
+
+      const overlaps = await transaction`
+        SELECT 1 FROM studio_appointment_intervals
+        WHERE starts_at < ${end} AND ends_at > ${start} LIMIT 1
+      `;
+      if (overlaps.length) return false;
+
+      const legacyOverlaps = await transaction.unsafe(
+        'SELECT 1 FROM studio_appointment_slots WHERE ' + legacyClock + ' > $1 AND ' + legacyClock + ' < $2 LIMIT 1',
+        [legacyLowerBound, legacyUpperBound],
+      );
+      if (legacyOverlaps.length) return false;
+
+      await transaction`
+        INSERT INTO studio_appointment_intervals (request_id, starts_at, ends_at)
+        VALUES (${requestId}, ${start}, ${end})
+      `;
+      return true;
+    });
+  }
+
+  const database = getLocalDatabase();
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    const existing = database.prepare(
+      'SELECT starts_at, ends_at FROM studio_appointment_intervals WHERE request_id = ?',
+    ).get(requestId);
+    if (existing) return existing.starts_at === start && existing.ends_at === end;
+
+    const overlaps = database.prepare(
+      'SELECT 1 FROM studio_appointment_intervals WHERE starts_at < ? AND ends_at > ? LIMIT 1',
+    ).get(end, start);
+    if (overlaps) return false;
+
+    const legacyOverlaps = database.prepare(
+      'SELECT 1 FROM studio_appointment_slots WHERE ' + legacyClock + ' > ? AND ' + legacyClock + ' < ? LIMIT 1',
+    ).get(legacyLowerBound, legacyUpperBound);
+    if (legacyOverlaps) return false;
+
+    database.prepare(
+      'INSERT INTO studio_appointment_intervals (request_id, starts_at, ends_at) VALUES (?, ?, ?)',
+    ).run(requestId, start, end);
+    database.exec('COMMIT');
+    return true;
+  } finally {
+    if (database.isTransaction) database.exec('ROLLBACK');
+  }
+}
+
+type Interval = { starts_at: string; ends_at: string };
+type LegacyClock = { appointment_date: string; appointment_time: string };
+
+export async function listAvailableTimes(date: string, duration: number, after: string) {
+  const from = shiftBookingTime(date, '00:00', -preparationMinutes);
+  const until = shiftBookingTime(date, '00:00', 24 * 60 + duration);
+  const legacyFrom = shiftBookingTime(date, '00:00', -preparationMinutes - legacyDurationMinutes);
+  const legacyUntil = shiftBookingTime(date, '00:00', 24 * 60 + duration + preparationMinutes);
+  let intervals: Interval[];
+  let legacy: LegacyClock[];
+
+  if (remote) {
+    await prepareRemote(remote);
+    intervals = await remote<Interval[]>`
+      SELECT starts_at, ends_at FROM studio_appointment_intervals
+      WHERE starts_at < ${until} AND ends_at > ${from}
+    `;
+    legacy = await remote.unsafe<LegacyClock[]>(
+      'SELECT appointment_date, appointment_time FROM studio_appointment_slots WHERE ' + legacyClock + ' > $1 AND ' + legacyClock + ' < $2',
+      [legacyFrom, legacyUntil],
+    );
+  } else {
+    const database = getLocalDatabase();
+    intervals = database.prepare(
+      'SELECT starts_at, ends_at FROM studio_appointment_intervals WHERE starts_at < ? AND ends_at > ?',
+    ).all(until, from) as Interval[];
+    legacy = database.prepare(
+      'SELECT appointment_date, appointment_time FROM studio_appointment_slots WHERE ' + legacyClock + ' > ? AND ' + legacyClock + ' < ?',
+    ).all(legacyFrom, legacyUntil) as LegacyClock[];
+  }
+  for (const { appointment_date, appointment_time } of legacy) {
+    intervals.push({
+      starts_at: shiftBookingTime(appointment_date, appointment_time, -preparationMinutes),
+      ends_at: shiftBookingTime(appointment_date, appointment_time, legacyDurationMinutes),
+    });
+  }
+
+  const available: string[] = [];
+  for (let minute = 0; minute < 24 * 60; minute += 15) {
+    const time = shiftBookingTime(date, '00:00', minute).slice(11);
+    if (time < bookingOpeningTime || time <= after) continue;
+    const start = shiftBookingTime(date, time, -preparationMinutes);
+    const end = shiftBookingTime(date, time, duration);
+    if (!intervals.some((interval) => interval.starts_at < end && interval.ends_at > start)) {
+      available.push(time);
+    }
+  }
+  return available;
 }

@@ -1,13 +1,18 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
+import Image from 'next/image';
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
-import { services } from '@/data/studio';
-import { boliviaDate } from '@/lib/studio';
+import { modalities, services } from '@/data/studio';
+import { boliviaDate, durationLabel } from '@/lib/studio';
 
 const key = 'really-studio-appointment-reminder';
-const reminderSchema = z.object({ service: z.string(), date: z.iso.date(), time: z.iso.time({ precision: -1 }) });
+const reminderSchema = z.object({
+  service: z.string(),
+  date: z.iso.date(),
+  time: z.iso.time({ precision: -1 }),
+  modality: z.enum(modalities).optional(),
+});
 type Reminder = z.infer<typeof reminderSchema>;
 
 function subscribe(callback: () => void) {
@@ -27,10 +32,9 @@ function readReminder() {
   }
 }
 
-export function saveAppointmentReminder(reminder: Reminder | null) {
+export function saveAppointmentReminder(reminder: Reminder) {
   try {
-    if (reminder) window.localStorage.setItem(key, JSON.stringify(reminder));
-    else window.localStorage.removeItem(key);
+    window.localStorage.setItem(key, JSON.stringify(reminder));
     window.dispatchEvent(new Event(key));
   } catch {
     // Opening WhatsApp still works when browser storage is unavailable.
@@ -59,15 +63,21 @@ export function AppointmentReminder() {
 
   return (
     <section className="appointment-reminder" aria-labelledby="appointment-reminder-title">
-      <CalendarDays size={25} aria-hidden="true" />
-      <div>
-        <h2 id="appointment-reminder-title">Recordatorio de cita</h2>
-        <p><strong>{service.name}</strong> · {date} · {reminder.time}</p>
-        <p className="appointment-status">Pendiente de confirmación. Revisa la conversación con el estudio en WhatsApp.</p>
+      <Image className="appointment-reminder-photo" src={`/images/services/${service.slug}.webp?v=2`} alt="" width={96} height={96} />
+      <div className="appointment-reminder-summary">
+        <div>
+          <h2 id="appointment-reminder-title">Recordatorio de reserva</h2>
+          <p><strong>{service.name}</strong></p>
+        </div>
+        <div className="appointment-reminder-details">
+          <p>{date} · {reminder.time}</p>
+          <p className="appointment-status">
+            {service.durationMinutes && <>Duración estimada: {durationLabel(service)}</>}
+            {reminder.modality && <> · {reminder.modality}</>}
+          </p>
+        </div>
+        <p className="appointment-reminder-welcome"><strong>¡Te esperamos!</strong></p>
       </div>
-      <button className="studio-button outline-button" type="button" onClick={() => saveAppointmentReminder(null)}>
-        Quitar recordatorio
-      </button>
     </section>
   );
 }

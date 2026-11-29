@@ -41,7 +41,7 @@ Copia `.env.example` a `.env.local` cuando dispongas de datos reales. Las variab
 - `src/data/`, `src/types/`, `src/schemas/`, `src/hooks/` y `src/lib/` alojarán datos, tipos, validaciones, hooks y utilidades.
 - `public/` contiene espacios para logotipos, iconos e imágenes.
 
-Los estilos globales enlazan variables CSS con tokens de Tailwind. Botanical Green y Ocean Blue usan los mismos tokens semánticos. El selector parte de la preferencia del sistema y conserva la elección en el navegador. Montserrat y Playfair Display se sirven con next/font. Los SVG de public/logos son provisionales y pueden sustituirse cuando se entregue el logotipo definitivo.
+Los estilos globales enlazan variables CSS con tokens de Tailwind. Negro con verde lima suave y azul noche usan los mismos tokens semánticos. El selector parte de la preferencia del sistema y conserva la elección en el navegador. Montserrat y Playfair Display se sirven con next/font. Los SVG de public/logos son provisionales y pueden sustituirse cuando se entregue el logotipo definitivo.
 
 ## Preparación para Vercel
 
@@ -49,6 +49,8 @@ Al llegar a la fase de publicación, importa el repositorio de GitHub en Vercel,
 
 ## Bloqueo de horarios
 
-El servidor guarda una sola solicitud por fecha y hora de Bolivia. El bloqueo se realiza al abrir WhatsApp desde la revisión y se mantiene aunque el cliente cierre WhatsApp. Solo se guardan el horario y un identificador técnico para permitir reintentos. El estudio confirma la cita por WhatsApp.
+El servidor bloquea desde una hora antes de la cita hasta el fin estimado del servicio en hora de Bolivia, para Casa, Domicilio y Barbería. El bloqueo es compartido entre modalidades y se guarda al validar el horario antes de abrir WhatsApp. Solo se conserva la franja y un identificador técnico para reintentos. El estudio confirma la cita por WhatsApp.
+
+Para el tinte y Mechas se reserva el máximo de 5 horas. Las solicitudes antiguas contienen solo su hora de inicio y se protegen conservadoramente con 1 hora previa y 5 horas de servicio.
 
 En desarrollo y servidores con disco persistente se usa SQLite en `.studio-data/appointments.sqlite`. En Vercel, configura `DATABASE_URL` con PostgreSQL persistente y permisos de creación de tablas. Todas las instancias deben usar la misma base.
