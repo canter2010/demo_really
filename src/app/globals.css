@@ -394,10 +394,27 @@ button.service-photo { width: 100%; cursor: zoom-in; }
   background-image: radial-gradient(ellipse at 0% 54%, color-mix(in srgb, var(--background-vein) 78%, transparent), transparent 72%);
 }
 
+#reservas {
+  --booking-panel: color-mix(in srgb, var(--background) 65%, var(--card));
+  --booking-field: color-mix(in srgb, var(--background) 85%, black);
+  --booking-border: color-mix(in srgb, var(--border) 68%, var(--accent));
+}
+
 .booking-form,
 .booking-location {
+  background-color: var(--booking-panel);
+  border-color: var(--booking-border);
   background-image:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--background-vein) 65%, transparent), transparent 53%),
-    radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--background-vein) 55%, transparent), transparent 50%);
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--background-vein) 42%, transparent), transparent 53%),
+    radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--background-vein) 35%, transparent), transparent 50%);
   background-repeat: no-repeat;
+}
+
+.booking-form :is(input:not([type='radio']), select, textarea, .modality) {
+  background-color: var(--booking-field);
+  border-color: var(--input);
+}
+.booking-form .modality:has(input:checked) {
+  background-color: var(--secondary);
+  border-color: var(--accent);
 }
