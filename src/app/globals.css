@@ -503,6 +503,3 @@ button.service-photo { width: 100%; cursor: zoom-in; }
   filter: none;
   transform: none;
 }
-.studio-photo-carousel:has(.swiper-slide-active img[src*='estudio-degradado-nuca-original'])::after {
-  content: none;
-}
