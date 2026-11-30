@@ -13,7 +13,7 @@ const slides = [
   { file: 'estudio-rostro-08', label: 'Acabado con textura y degradado lateral', position: '54% 42%' },
   { file: 'estudio-perfil-lateral', label: 'Corte con movimiento visto de perfil', position: 'center 39%' },
   { file: 'estudio-ajuste-10', label: 'Corte con diseño en el lateral', position: '42% 48%' },
-  { file: 'estudio-degradado-nuca-original', label: 'Degradado en la nuca visto desde atrás', position: 'right center', original: true },
+  { file: 'estudio-degradado-nuca-original', label: 'Degradado en la nuca visto desde atrás', position: '43% 53%', original: true },
 ] as const;
 
 export function StudioHeroCarousel() {
@@ -52,7 +52,7 @@ export function StudioHeroCarousel() {
       <Swiper
         modules={[A11y, Autoplay]}
         className="studio-photo-swiper"
-        rewind
+        loop
         speed={reduced ? 0 : 450}
         autoplay={{ delay: 5500, disableOnInteraction: false, pauseOnMouseEnter: true, waitForTransition: false }}
         onSwiper={(swiper) => {
