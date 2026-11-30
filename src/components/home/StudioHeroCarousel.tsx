@@ -13,6 +13,7 @@ const slides = [
   { file: 'estudio-rostro-08', label: 'Acabado con textura y degradado lateral', position: '54% 42%' },
   { file: 'estudio-perfil-lateral', label: 'Corte con movimiento visto de perfil', position: 'center 39%' },
   { file: 'estudio-ajuste-10', label: 'Corte con diseño en el lateral', position: '42% 48%' },
+  { file: 'estudio-degradado-nuca', label: 'Degradado en la nuca visto desde atrás', position: 'center 60%' },
 ] as const;
 
 export function StudioHeroCarousel() {
