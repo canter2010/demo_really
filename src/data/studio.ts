@@ -1,7 +1,6 @@
 export const navigation = [
   ['Anuncios', 'anuncios'],
   ['Servicios', 'servicios'],
-  ['Galería', 'galeria'],
 ] as const;
 
 export const modalities = ['Casa', 'Domicilio', 'Barbería'] as const;
@@ -13,7 +12,6 @@ export type Service = {
   name: string;
   category: string;
   description: string;
-  image?: string;
   durationMinutes?: number;
   minimumDurationMinutes?: number;
   price?: number;
@@ -23,9 +21,9 @@ export type Service = {
 };
 
 export const services: readonly Service[] = [
-  { slug: 'corte', image: '/images/studio/corte-degradado.webp', durationMinutes: 60, name: 'Corte', category: 'Corte y barba', description: 'Un corte pensado para tu textura, tus facciones y tu rutina.', priceNote: 'Varía según el tipo de corte y el trabajo requerido.' },
+  { slug: 'corte', durationMinutes: 60, name: 'Corte', category: 'Corte y barba', description: 'Un corte pensado para tu textura, tus facciones y tu rutina.', priceNote: 'Varía según el tipo de corte y el trabajo requerido.' },
   { slug: 'corte-y-barba', durationMinutes: 80, name: 'Corte y barba', category: 'Corte y barba', description: 'Corte y perfilado de barba en una misma sesión.', priceNote: 'Varía según el tipo de corte y el perfilado de barba.' },
-  { slug: 'ondulacion', image: '/images/studio/video-ondulacion.webp', durationMinutes: 180, name: 'Ondulación', category: 'Textura y color', description: 'Define el movimiento de tu cabello con acabado ondulado, semi ondulado o afro.', price: 250, priceNote: 'Varía según la cantidad de cabello y la zona que quieras ondular.', diagnosis: true, variants },
+  { slug: 'ondulacion', durationMinutes: 180, name: 'Ondulación', category: 'Textura y color', description: 'Define el movimiento de tu cabello con acabado ondulado, semi ondulado o afro.', price: 250, priceNote: 'Varía según la cantidad de cabello y la zona que quieras ondular.', diagnosis: true, variants },
   { slug: 'coloracion', durationMinutes: 300, minimumDurationMinutes: 240, name: 'Tinte de toda la cabeza', category: 'Textura y color', description: 'Coloración completa según el tono que buscas y el estado de tu cabello.', price: 350, priceNote: 'Varía según la cantidad, el largo y el trabajo necesario.', diagnosis: true },
   { slug: 'mechas', durationMinutes: 300, minimumDurationMinutes: 240, name: 'Mechas', category: 'Textura y color', description: 'Iluminación personalizada para aportar contraste y dimensión.', price: 350, priceNote: 'Varía según la cantidad, el largo y el trabajo necesario.', diagnosis: true },
   { slug: 'limpieza-facial', durationMinutes: 45, name: 'Limpieza facial profunda', category: 'Cuidado personal', description: 'Una limpieza facial para renovar tu rutina de cuidado.', price: 70 },
@@ -59,9 +57,9 @@ type Announcement = {
 };
 
 export const announcements: readonly Announcement[] = [
-  { id: 'corte', title: 'Corte', description: 'Elige el corte que va contigo.', image: '/images/studio/corte-degradado.webp', serviceSlug: 'corte', active: true, priority: 8 },
+  { id: 'corte', title: 'Corte', description: 'Elige el corte que va contigo.', image: '/images/services/corte.webp', serviceSlug: 'corte', active: true, priority: 8 },
   { id: 'corte-barba', title: 'Corte y barba', description: 'El precio depende del corte y el perfilado.', image: '/images/services/corte-y-barba.webp', serviceSlug: 'corte-y-barba', active: true, priority: 7 },
-  { id: 'ondas', title: 'Ondulado, semi ondulado o afro', description: 'El precio final depende de la cantidad de cabello y la zona.', image: '/images/studio/video-ondulacion.webp', serviceSlug: 'ondulacion', active: true, priority: 6 },
+  { id: 'ondas', title: 'Ondulado, semi ondulado o afro', description: 'El precio final depende de la cantidad de cabello y la zona.', image: '/images/services/ondulacion.webp', serviceSlug: 'ondulacion', active: true, priority: 6 },
   { id: 'tinte', title: 'Tinte de toda la cabeza', description: 'El precio final depende del largo, la cantidad y el tono que buscas.', image: '/images/services/coloracion.webp?v=2', serviceSlug: 'coloracion', active: true, priority: 5 },
   { id: 'mechas', title: 'Mechas a tu medida', description: 'El precio final depende de cuánto cabello quieras iluminar.', image: '/images/services/mechas.webp?v=2', serviceSlug: 'mechas', active: true, priority: 4 },
   { id: 'facial', title: 'Limpieza facial profunda', description: 'Reserva tu sesión de cuidado facial.', image: '/images/services/limpieza-facial.webp?v=2', serviceSlug: 'limpieza-facial', active: true, priority: 3 },
