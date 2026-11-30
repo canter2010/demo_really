@@ -222,7 +222,7 @@ details > p, .product-card details > label { margin-block: .6rem; }
 .hero-copy :focus-visible { outline-color: var(--brand-lime); }
 .hero-picture { min-height: clamp(18rem, 34vw, 30rem); background: var(--brand-ink); }
 .hero-picture img { object-position: 57% center; }
-.hero-picture::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--brand-ink), transparent 24%); }
+.hero-picture::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--brand-ink) 6%, color-mix(in srgb, var(--brand-ink) 96%, transparent) 11%, color-mix(in srgb, var(--brand-ink) 76%, transparent) 21%, color-mix(in srgb, var(--brand-ink) 30%, transparent) 34%, transparent 46%); }
 .discovery { margin-block: 0 .4rem; }
 .discovery h2 { font-family: var(--font-playfair), Georgia, serif; font-size: clamp(1.55rem, 3vw, 2.6rem); line-height: 1.15; margin-bottom: .8rem; }
 .discovery-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; }
@@ -468,3 +468,33 @@ button.service-photo { width: 100%; cursor: zoom-in; }
   color: var(--accent-foreground);
 }
 .booking-location .booking-map-button:hover { background-color: var(--foreground); }
+
+.studio-photo-carousel { min-width: 0; }
+.studio-photo-carousel .studio-photo-swiper { position: absolute; inset: 0; width: 100%; height: 100%; }
+.studio-photo-carousel::after { z-index: 1; }
+.studio-photo-cell { position: relative; min-width: 0; height: 100%; }
+.studio-photo-cell img { filter: saturate(.93) contrast(1.035); }
+
+
+@media (min-width: 761px) {
+  .studio-photo-cell img { transform: translateX(2.5%); }
+}
+
+.studio-photo-cell[data-photo='estudio-perfil-lateral'] img { transform: translateX(5%); }
+.studio-photo-cell[data-photo='estudio-rostro-04'] img {
+  transform: translateX(3%) scale(1.07);
+  transform-origin: 29% 48%;
+}
+.studio-photo-cell[data-photo='estudio-rostro-10'] img {
+  transform: translateX(3%) scale(1.08);
+  transform-origin: 25% 48%;
+}
+@media (min-width: 761px) {
+}
+
+@media (min-width: 761px) {
+  .studio-photo-carousel:has(.swiper-slide-active img[src*="estudio-perfil-lateral"])::after {
+    background: linear-gradient(90deg, var(--brand-ink) 5%, color-mix(in srgb, var(--brand-ink) 68%, transparent) 13%, transparent 30%);
+  }
+  .studio-photo-cell img[src*="estudio-perfil-lateral"] { transform: translateX(2.5%); }
+}

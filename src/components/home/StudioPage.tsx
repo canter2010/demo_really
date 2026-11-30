@@ -13,6 +13,7 @@ import { site } from '@/config/site';
 import { navigation, products, services, type Service } from '@/data/studio';
 import { durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
 import { ProductCard } from './StudioCatalogs';
+import { StudioHeroCarousel } from './StudioHeroCarousel';
 
 const productCategory = 'Productos en venta';
 const categories = ['Todos', ...new Set(services.map((service) => service.category)), productCategory];
@@ -59,9 +60,7 @@ export function StudioPage() {
               <a className="text-link" href="#servicios" onClick={() => setCategory(productCategory)}>Ver productos</a>
             </div>
           </div>
-          <figure className="hero-picture">
-            <Image src="/images/hero/editorial.webp?v=2" alt="Imagen ilustrativa de dos hombres con cortes contemporáneos de barbería" fill sizes="(max-width: 760px) 100vw, 52vw" preload />
-          </figure>
+          <StudioHeroCarousel />
         </section>
         <AppointmentReminder />
 
@@ -96,10 +95,9 @@ export function StudioPage() {
                   setOpenService(service);
                   serviceDialog.current?.showModal();
                 }}>
-                  <Image src={`/images/services/${service.slug}.webp?v=2`} alt="" fill sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
+                  <Image src={service.image ?? `/images/services/${service.slug}.webp?v=2`} style={{ objectPosition: service.imagePosition }} alt="" fill sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
                 </button>
                 <div className="service-card-body">
-                  <p className="eyebrow">{service.category}</p>
                   <h3>{service.name}</h3>
                   <div className="catalog-card-details">
                     {service.durationMinutes && <p>Duración estimada: {durationLabel(service)}</p>}
@@ -124,7 +122,7 @@ export function StudioPage() {
               </div>
             {openService && <>
               <div className="service-dialog-image">
-                <Image src={`/images/services/${openService.slug}.webp?v=2`} alt="" fill sizes="(max-width: 760px) 90vw, 46rem" />
+                <Image src={openService.image ?? `/images/services/${openService.slug}.webp?v=2`} style={{ objectPosition: openService.imagePosition }} alt="" fill sizes="(max-width: 760px) 90vw, 46rem" />
               </div>
               <div className="service-dialog-body">
                 <p>{openService.description}</p>

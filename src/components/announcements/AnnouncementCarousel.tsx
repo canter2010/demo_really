@@ -60,7 +60,7 @@ export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { on
             <SwiperSlide key={item.id}>
               <article className="announcement-slide">
                 <div className="announcement-art">
-                  <Image src={item.image} alt="" fill sizes="(max-width: 510px) 100vw, 50vw" />
+                  <Image src={item.image} alt="" fill style={{ objectPosition: service?.imagePosition }} sizes="(max-width: 510px) 100vw, 50vw" />
                 </div>
                 <div className="announcement-copy">
                   <h3 className="font-display text-2xl sm:text-4xl">{item.title}</h3>
