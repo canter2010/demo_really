@@ -13,7 +13,7 @@ const slides = [
   { file: 'estudio-rostro-08', label: 'Acabado con textura y degradado lateral', position: '54% 42%' },
   { file: 'estudio-perfil-lateral', label: 'Corte con movimiento visto de perfil', position: 'center 39%' },
   { file: 'estudio-ajuste-10', label: 'Corte con diseño en el lateral', position: '42% 48%' },
-  { file: 'estudio-degradado-nuca', label: 'Degradado en la nuca visto desde atrás', position: 'center 60%' },
+  { file: 'estudio-degradado-nuca-original', label: 'Degradado en la nuca visto desde atrás', position: 'right center', original: true },
 ] as const;
 
 export function StudioHeroCarousel() {
@@ -60,20 +60,25 @@ export function StudioHeroCarousel() {
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) swiper.autoplay.stop();
         }}
       >
-        {slides.map((photo, index) => (
-          <SwiperSlide key={photo.file}>
-            <div className="studio-photo-cell" data-photo={photo.file}>
-              <Image
-                src={`/images/studio/${photo.file}.webp`}
-                alt={photo.label}
-                fill
-                sizes="(max-width: 760px) 100vw, 52vw"
-                preload={index === 0}
-                style={{ objectPosition: photo.position }}
-              />
-            </div>
-          </SwiperSlide>
-        ))}
+
+        {slides.map((photo, index) => {
+          const original = 'original' in photo;
+          return (
+            <SwiperSlide key={photo.file}>
+              <div className="studio-photo-cell" data-photo={photo.file}>
+                <Image
+                  src={`/images/studio/${photo.file}.${original ? 'png' : 'webp'}`}
+                  unoptimized={original}
+                  alt={photo.label}
+                  fill
+                  sizes="(max-width: 760px) 100vw, 52vw"
+                  preload={index === 0}
+                  style={{ objectPosition: photo.position }}
+                />
+              </div>
+            </SwiperSlide>
+          );
+        })}
       </Swiper>
     </figure>
   );

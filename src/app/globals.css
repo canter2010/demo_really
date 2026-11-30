@@ -498,3 +498,11 @@ button.service-photo { width: 100%; cursor: zoom-in; }
   }
   .studio-photo-cell img[src*="estudio-perfil-lateral"] { transform: translateX(2.5%); }
 }
+.studio-photo-cell img[src*='estudio-degradado-nuca-original'] {
+  object-fit: contain;
+  filter: none;
+  transform: none;
+}
+.studio-photo-carousel:has(.swiper-slide-active img[src*='estudio-degradado-nuca-original'])::after {
+  content: none;
+}
