@@ -13,6 +13,7 @@ import { site } from '@/config/site';
 import { navigation, products, services, type Service } from '@/data/studio';
 import { durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
 import { ProductCard } from './StudioCatalogs';
+import { StudioMediaGallery } from './StudioMediaGallery';
 
 const productCategory = 'Productos en venta';
 const categories = ['Todos', ...new Set(services.map((service) => service.category)), productCategory];
@@ -60,7 +61,7 @@ export function StudioPage() {
             </div>
           </div>
           <figure className="hero-picture">
-            <Image src="/images/hero/editorial.webp?v=2" alt="Imagen ilustrativa de dos hombres con cortes contemporáneos de barbería" fill sizes="(max-width: 760px) 100vw, 52vw" preload />
+            <Image src="/images/studio/portada-corte.webp" alt="Corte masculino de perfil en Really Style Studio" fill sizes="(max-width: 760px) 100vw, 52vw" preload />
           </figure>
         </section>
         <AppointmentReminder />
@@ -96,7 +97,7 @@ export function StudioPage() {
                   setOpenService(service);
                   serviceDialog.current?.showModal();
                 }}>
-                  <Image src={`/images/services/${service.slug}.webp?v=2`} alt="" fill sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
+                  <Image src={service.image ?? `/images/services/${service.slug}.webp?v=2`} alt="" fill sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
                 </button>
                 <div className="service-card-body">
                   <p className="eyebrow">{service.category}</p>
@@ -124,7 +125,7 @@ export function StudioPage() {
               </div>
             {openService && <>
               <div className="service-dialog-image">
-                <Image src={`/images/services/${openService.slug}.webp?v=2`} alt="" fill sizes="(max-width: 760px) 90vw, 46rem" />
+                <Image src={openService.image ?? `/images/services/${openService.slug}.webp?v=2`} alt="" fill sizes="(max-width: 760px) 90vw, 46rem" />
               </div>
               <div className="service-dialog-body">
                 <p>{openService.description}</p>
@@ -141,6 +142,7 @@ export function StudioPage() {
             </>}
           </dialog>
         </Section>
+        <StudioMediaGallery />
         <Section id="reservas" title="Reserva tu cita" description="Elige un servicio y tu horario preferido.">
           <div className="booking-layout">
             <aside className="booking-location" aria-label="Ubicación de la casa del estilista">
