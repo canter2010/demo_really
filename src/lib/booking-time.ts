@@ -14,5 +14,5 @@ export function bookingPreparationStart(date: string, time: string) {
 }
 
 export function fitsBookingHours(time: string) {
-  return time >= bookingOpeningTime && time <= bookingClosingTime;
+  return time >= bookingOpeningTime && time <= bookingClosingTime && time.endsWith(':00');
 }
