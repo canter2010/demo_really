@@ -9,9 +9,9 @@ import { ProductPhoto, ProductPriceLink } from '@/components/home/StudioCatalogs
 import 'swiper/css';
 
 const featuredGroups = [
-  { slug: 'grupo-2303', image: '/images/products/grupo-2303-natural.webp', name: 'Productos Nishman', description: 'Ceras y pastas para fijar, definir y dar textura al peinado.' },
-  { slug: 'grupo-2295', image: '/images/products/grupo-2295-natural.webp', name: 'Pastas y ceras Nishman con acabado mate', description: 'Opciones de fijación y textura para peinados sin brillo.' },
-  { slug: 'grupo-2300', image: '/images/products/grupo-2300-natural.webp', name: 'Ceras Nishman Aqua Wax 07 y 08', description: 'Ceras para moldear el cabello con acabado brillante o mate.' },
+  { slug: 'grupo-2303', image: '/images/products/grupo-2303-natural.webp', name: 'Productos Nishman', description: 'Ceras y pastas para dar textura, volumen y control, con acabados mate o brillantes.' },
+  { slug: 'grupo-2295', image: '/images/products/grupo-2295-natural.webp', name: 'Pastas y ceras Nishman con acabado mate', description: 'Pastas y ceras para dar textura y volumen, con fijación flexible o ultra fuerte y acabado mate.' },
+  { slug: 'grupo-2300', image: '/images/products/grupo-2300-natural.webp', name: 'Ceras Nishman Aqua Wax 07 y 08', description: 'Ceras a base de agua con fijación fuerte y duradera. La 07 da alto brillo y la 08 deja un acabado mate natural.' },
 ];
 
 const slides = [...featuredGroups, ...products];
