@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowUpRight, Building2, House, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { site } from '@/config/site';
@@ -62,7 +63,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<{ message: string; failed?: boolean }>();
   const attempt = useRef<{ key: string; requestId: string } | undefined>(undefined);
-  const { register, control, getValues, setValue, setError, clearErrors, handleSubmit, formState: { errors } } = useForm<Booking>({
+  const { register, control, getValues, setValue, setError, clearErrors, handleSubmit, reset, formState: { errors } } = useForm<Booking>({
     resolver: zodResolver(schema), defaultValues,
   });
   const selected = useWatch({ control, name: 'service' });
@@ -210,6 +211,13 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
         return;
       }
       saveAppointmentReminder({ ...reminder, modality: modalities.find((item) => item === data.modality) });
+      flushSync(() => {
+        reset();
+        setAvailability(undefined);
+        setLocationNotice(undefined);
+        setReserving(false);
+        attempt.current = undefined;
+      });
       window.location.assign(url);
     } catch {
       setReservationError('No pudimos completar la solicitud. Intenta de nuevo.');
