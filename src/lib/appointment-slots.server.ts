@@ -158,23 +158,25 @@ export async function listAvailableTimes(date: string, duration: number, now: st
     });
   }
 
-  intervals.sort((first, second) => first.starts_at.localeCompare(second.starts_at));
-  const available: string[] = [];
+  const candidates = new Set<string>();
   const closing = date + 'T' + bookingClosingTime;
   for (let candidate = date + 'T' + bookingOpeningTime; candidate <= closing;) {
-    const time = candidate.slice(11);
+    candidates.add(candidate.slice(11));
+    candidate = shiftBookingTime(date, candidate.slice(11), 60);
+  }
+
+  for (const interval of intervals) {
+    const endMinute = Number(interval.ends_at.slice(14));
+    const next = shiftBookingTime(interval.ends_at.slice(0, 10), interval.ends_at.slice(11), (30 - endMinute % 30) % 30);
+    if (next.startsWith(date + 'T') && next >= date + 'T' + bookingOpeningTime && next <= closing) {
+      candidates.add(next.slice(11));
+    }
+  }
+
+  return [...candidates].sort().filter((time) => {
     const start = date + 'T' + time;
     const end = shiftBookingTime(date, time, duration);
-    const conflict = intervals.find((interval) => interval.starts_at < end && interval.ends_at > start);
-    if (conflict) {
-      const endMinute = Number(conflict.ends_at.slice(14));
-      candidate = shiftBookingTime(conflict.ends_at.slice(0, 10), conflict.ends_at.slice(11), (30 - endMinute % 30) % 30);
-      continue;
-    }
-    if (bookingNoticeCutoff(date, time) >= now) available.push(time);
-    if (candidate === closing) break;
-    const nextHour = shiftBookingTime(date, time, 60);
-    candidate = nextHour < closing ? nextHour : closing;
-  }
-  return available;
+    return bookingNoticeCutoff(date, time) >= now
+      && !intervals.some((interval) => interval.starts_at < end && interval.ends_at > start);
+  });
 }
