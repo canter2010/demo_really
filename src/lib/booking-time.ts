@@ -9,6 +9,10 @@ export function shiftBookingTime(date: string, time: string, minutes: number) {
   return new Date(clock.getTime() + minutes * 60_000).toISOString().slice(0, 16);
 }
 
+export function bookingPreparationStart(date: string, time: string) {
+  return shiftBookingTime(date, time, time === bookingOpeningTime ? 0 : -preparationMinutes);
+}
+
 export function fitsBookingHours(time: string) {
-  return time >= bookingOpeningTime && time <= bookingClosingTime && time.endsWith(':00');
+  return time >= bookingOpeningTime && time <= bookingClosingTime;
 }

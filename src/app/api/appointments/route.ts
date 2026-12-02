@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { modalities, services } from '@/data/studio';
 import { site } from '@/config/site';
 import { listAvailableTimes, reserveAppointmentSlot } from '@/lib/appointment-slots.server';
-import { fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from '@/lib/booking-time';
+import { bookingPreparationStart, fitsBookingHours, legacyDurationMinutes } from '@/lib/booking-time';
 import { boliviaDate } from '@/lib/studio';
 
 export const runtime = 'nodejs';
@@ -21,7 +21,7 @@ function bookingClock() {
   const currentTime = new Intl.DateTimeFormat('en-GB', {
     timeZone: site.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(now);
-  return shiftBookingTime(today, currentTime, preparationMinutes);
+  return today + 'T' + currentTime;
 }
 
 export async function GET(request: Request) {
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
 
   const duration = service.durationMinutes ?? legacyDurationMinutes;
   if (!fitsBookingHours(slot.data.time)) {
-    return Response.json({ message: 'Elige una hora en punto entre las 8:00 a. m. y las 8:00 p. m.' }, { status: 400 });
+    return Response.json({ message: 'Elige un horario entre las 8:00 a. m. y las 8:00 p. m.' }, { status: 400 });
   }
 
-  if (slot.data.date + 'T' + slot.data.time < bookingClock()) {
+  if (bookingPreparationStart(slot.data.date, slot.data.time) < bookingClock()) {
     return Response.json({ message: 'Reserva con al menos una hora de anticipación.' }, { status: 400 });
   }
 

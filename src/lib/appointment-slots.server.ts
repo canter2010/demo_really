@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import postgres from 'postgres';
-import { fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
+import { bookingPreparationStart, fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
 
 type Slot = { date: string; time: string; requestId: string; durationMinutes: number };
 const schema = `
@@ -58,9 +58,9 @@ function getLocalDatabase() {
 }
 
 export async function reserveAppointmentSlot({ date, time, requestId, durationMinutes }: Slot) {
-  const start = shiftBookingTime(date, time, -preparationMinutes);
+  const start = bookingPreparationStart(date, time);
   const end = shiftBookingTime(date, time, durationMinutes);
-  const legacyLowerBound = shiftBookingTime(date, time, -preparationMinutes - legacyDurationMinutes);
+  const legacyLowerBound = shiftBookingTime(start.slice(0, 10), start.slice(11), -legacyDurationMinutes);
   const legacyUpperBound = shiftBookingTime(date, time, durationMinutes + preparationMinutes);
 
   if (remote) {
@@ -71,7 +71,7 @@ export async function reserveAppointmentSlot({ date, time, requestId, durationMi
       const [existing] = await transaction`
         SELECT starts_at, ends_at FROM studio_appointment_intervals WHERE request_id = ${requestId}
       `;
-      if (existing) return existing.starts_at === start && existing.ends_at === end;
+      if (existing) return existing.ends_at === end && (existing.starts_at === start || existing.starts_at === shiftBookingTime(date, time, -preparationMinutes));
 
       const overlaps = await transaction`
         SELECT 1 FROM studio_appointment_intervals
@@ -99,7 +99,7 @@ export async function reserveAppointmentSlot({ date, time, requestId, durationMi
     const existing = database.prepare(
       'SELECT starts_at, ends_at FROM studio_appointment_intervals WHERE request_id = ?',
     ).get(requestId);
-    if (existing) return existing.starts_at === start && existing.ends_at === end;
+    if (existing) return existing.ends_at === end && (existing.starts_at === start || existing.starts_at === shiftBookingTime(date, time, -preparationMinutes));
 
     const overlaps = database.prepare(
       'SELECT 1 FROM studio_appointment_intervals WHERE starts_at < ? AND ends_at > ? LIMIT 1',
@@ -124,7 +124,7 @@ export async function reserveAppointmentSlot({ date, time, requestId, durationMi
 type Interval = { starts_at: string; ends_at: string };
 type LegacyClock = { appointment_date: string; appointment_time: string };
 
-export async function listAvailableTimes(date: string, duration: number, earliest: string) {
+export async function listAvailableTimes(date: string, duration: number, now: string) {
   const from = shiftBookingTime(date, '00:00', -preparationMinutes);
   const until = shiftBookingTime(date, '00:00', 24 * 60 + duration);
   const legacyFrom = shiftBookingTime(date, '00:00', -preparationMinutes - legacyDurationMinutes);
@@ -158,11 +158,19 @@ export async function listAvailableTimes(date: string, duration: number, earlies
     });
   }
 
+  const candidates = new Set<string>();
+  for (let minute = 8 * 60; minute <= 20 * 60; minute += 60) {
+    candidates.add(shiftBookingTime(date, '00:00', minute).slice(11));
+  }
+  for (const interval of intervals) {
+    const next = shiftBookingTime(interval.ends_at.slice(0, 10), interval.ends_at.slice(11), preparationMinutes);
+    if (next.startsWith(date + 'T')) candidates.add(next.slice(11));
+  }
+
   const available: string[] = [];
-  for (let minute = 0; minute < 24 * 60; minute += 60) {
-    const time = shiftBookingTime(date, '00:00', minute).slice(11);
-    if (!fitsBookingHours(time) || date + 'T' + time < earliest) continue;
-    const start = shiftBookingTime(date, time, -preparationMinutes);
+  for (const time of [...candidates].sort()) {
+    const start = bookingPreparationStart(date, time);
+    if (!fitsBookingHours(time) || start < now) continue;
     const end = shiftBookingTime(date, time, duration);
     if (!intervals.some((interval) => interval.starts_at < end && interval.ends_at > start)) {
       available.push(time);
