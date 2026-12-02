@@ -159,9 +159,9 @@ export async function listAvailableTimes(date: string, duration: number, earlies
   }
 
   const available: string[] = [];
-  for (let minute = 0; minute < 24 * 60; minute += 15) {
+  for (let minute = 0; minute < 24 * 60; minute += 60) {
     const time = shiftBookingTime(date, '00:00', minute).slice(11);
-    if (!fitsBookingHours(date, time, duration) || date + 'T' + time < earliest) continue;
+    if (!fitsBookingHours(time) || date + 'T' + time < earliest) continue;
     const start = shiftBookingTime(date, time, -preparationMinutes);
     const end = shiftBookingTime(date, time, duration);
     if (!intervals.some((interval) => interval.starts_at < end && interval.ends_at > start)) {

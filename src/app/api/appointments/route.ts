@@ -54,8 +54,8 @@ export async function POST(request: Request) {
   }
 
   const duration = service.durationMinutes ?? legacyDurationMinutes;
-  if (!fitsBookingHours(slot.data.date, slot.data.time, duration)) {
-    return Response.json({ message: 'El servicio debe quedar dentro del horario de 8:00 a. m. a 8:00 p. m.' }, { status: 400 });
+  if (!fitsBookingHours(slot.data.time)) {
+    return Response.json({ message: 'Elige una hora en punto entre las 8:00 a. m. y las 8:00 p. m.' }, { status: 400 });
   }
 
   if (slot.data.date + 'T' + slot.data.time < bookingClock()) {
