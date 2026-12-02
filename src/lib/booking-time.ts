@@ -1,5 +1,5 @@
 export const bookingOpeningTime = '08:00';
-export const bookingClosingTime = '20:00';
+export const bookingClosingTime = '19:00';
 export const preparationMinutes = 60;
 export const legacyDurationMinutes = 300;
 

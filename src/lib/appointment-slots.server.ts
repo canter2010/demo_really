@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import postgres from 'postgres';
-import { bookingPreparationStart, fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
+import { bookingClosingTime, bookingOpeningTime, bookingPreparationStart, fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
 
 type Slot = { date: string; time: string; requestId: string; durationMinutes: number };
 const schema = `
@@ -158,23 +158,23 @@ export async function listAvailableTimes(date: string, duration: number, now: st
     });
   }
 
-  const candidates = new Set<string>();
-  for (let minute = 8 * 60; minute <= 20 * 60; minute += 30) {
-    candidates.add(shiftBookingTime(date, '00:00', minute).slice(11));
-  }
-  for (const interval of intervals) {
-    const next = shiftBookingTime(interval.ends_at.slice(0, 10), interval.ends_at.slice(11), preparationMinutes);
-    if (next.startsWith(date + 'T')) candidates.add(next.slice(11));
-  }
-
+  intervals.sort((first, second) => first.starts_at.localeCompare(second.starts_at));
   const available: string[] = [];
-  for (const time of [...candidates].sort()) {
+  let candidate = date + 'T' + bookingOpeningTime;
+  while (candidate.startsWith(date + 'T') && fitsBookingHours(candidate.slice(11))) {
+    const time = candidate.slice(11);
     const start = bookingPreparationStart(date, time);
-    if (!fitsBookingHours(time) || start < now) continue;
     const end = shiftBookingTime(date, time, duration);
-    if (!intervals.some((interval) => interval.starts_at < end && interval.ends_at > start)) {
-      available.push(time);
+    const conflict = intervals.find((interval) => interval.starts_at < end && interval.ends_at > start);
+    if (conflict) {
+      candidate = shiftBookingTime(conflict.ends_at.slice(0, 10), conflict.ends_at.slice(11), preparationMinutes);
+      continue;
     }
+    if (start >= now) available.push(time);
+    if (time === bookingClosingTime) break;
+    const nextHour = shiftBookingTime(date, time, 60);
+    const closing = date + 'T' + bookingClosingTime;
+    candidate = nextHour < closing ? nextHour : closing;
   }
   return available;
 }
