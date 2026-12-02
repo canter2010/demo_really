@@ -360,15 +360,18 @@ body {
 
 button.service-photo { width: 100%; cursor: zoom-in; }
 .service-dialog { width: min(92vw, 46rem); }
-.service-dialog-image { display: flex; justify-content: center; }
+.service-dialog-image {
+  width: 100%;
+  aspect-ratio: 1.03;
+  max-height: 52dvh;
+  overflow: hidden;
+  border-radius: .45rem;
+}
 .service-dialog-image img {
   display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: min(52dvh, 32rem);
-  object-fit: contain;
-  border-radius: .45rem;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .service-dialog-body { display: grid; gap: .55rem; padding: .55rem .4rem .35rem; }
 
@@ -475,7 +478,7 @@ button.service-photo { width: 100%; cursor: zoom-in; }
 @media (max-width: 510px) {
   .catalog-grid { grid-template-columns: minmax(0, 1fr); }
   .service-dialog { overflow-y: auto; overscroll-behavior: contain; }
-  .service-dialog-image img { max-height: min(52dvh, 30rem); }
+  .service-dialog-image { max-height: none; }
 }
 .booking-submit { display: flex; justify-content: center; }
 
