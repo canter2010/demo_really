@@ -106,7 +106,7 @@ export function StudioPage() {
               </div>
             {openService && <>
               <div className="service-dialog-image">
-                <Image src={openService.image ?? `/images/services/${openService.slug}.webp?v=2`} style={{ objectPosition: openService.imagePosition }} alt="" fill sizes="(max-width: 760px) 90vw, 46rem" />
+                <Image src={openService.image ?? `/images/services/${openService.slug}.webp?v=2`} style={{ objectPosition: openService.imagePosition }} alt="" width={900} height={900} sizes="(max-width: 760px) 90vw, 46rem" />
               </div>
               <div className="service-dialog-body">
                 <p>{openService.description}</p>

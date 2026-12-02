@@ -20,7 +20,7 @@ export function Section({ id, title, description, children }: {
         element.dataset.scrollReveal = 'visible';
         observer.unobserve(element);
       }
-    });
+    }, { rootMargin: '0px 0px -24px' });
 
     function observeContent() {
       section?.querySelectorAll<HTMLElement>(':scope > :not(dialog, .catalog-grid), :scope > .catalog-grid > article').forEach((element) => {

@@ -46,7 +46,7 @@ export function ProductCard({ item }: { item: Product }) {
           </button>
         </div>
         <div className="service-dialog-image product-dialog-image">
-          <ProductPhoto src={item.image} sizes="(max-width: 760px) 90vw, 46rem" />
+          <Image src={item.image} alt="" width={900} height={874} sizes="(max-width: 760px) 90vw, 46rem" />
         </div>
         <div className="service-dialog-body">
           <p>{item.description}</p>

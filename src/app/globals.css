@@ -141,7 +141,7 @@ html { scroll-padding-top: 6rem; }
 .filter-button { border: 1px solid var(--input); border-radius: 999px; padding: .45rem .85rem; min-height: 2.5rem; font-size: .78rem; font-weight: 620; }
 .filter-button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 .filter-button:hover { text-decoration: underline; text-underline-offset: .2em; }
-.catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: .75rem; }
 .studio-card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); padding: clamp(1rem, 2.2vw, 1.75rem); }
 .studio-card h3 { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.14; }
 .service-card, .product-card { display: grid; align-content: start; gap: .75rem; }
@@ -160,7 +160,9 @@ details > p, .product-card details > label { margin-block: .6rem; }
 .product-image { display: block; position: relative; aspect-ratio: 4/3; overflow: hidden; background: var(--surface-secondary); }
 .service-dialog { margin: auto; width: min(90vw, 52rem); padding: .8rem; background: var(--surface); color: var(--foreground); border: 1px solid var(--border); max-height: 92dvh; }
 .service-dialog::backdrop { background: rgb(0 0 0 / .75); }
-.service-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem; }
+.service-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .4rem .4rem .55rem; }
+.service-dialog-header .icon-button { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; }
+.service-dialog-header .icon-button svg { flex: none; }
 .icon-button { width: 2.75rem; padding: 0; }
 .booking-form { display: grid; gap: 1.15rem; max-width: 58rem; }
 .booking-time-fields { align-items: start; }
@@ -358,8 +360,16 @@ body {
 
 button.service-photo { width: 100%; cursor: zoom-in; }
 .service-dialog { width: min(92vw, 46rem); }
-.service-dialog-image { position: relative; aspect-ratio: 2.15; width: 100%; overflow: hidden; border-radius: .45rem; }
-.service-dialog-image img { object-fit: contain; }
+.service-dialog-image { display: flex; justify-content: center; }
+.service-dialog-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(52dvh, 32rem);
+  object-fit: contain;
+  border-radius: .45rem;
+}
 .service-dialog-body { display: grid; gap: .55rem; padding: .55rem .4rem .35rem; }
 
 .studio-slider .swiper-wrapper { align-items: stretch; }
@@ -461,13 +471,11 @@ button.service-photo { width: 100%; cursor: zoom-in; }
 
 .product-options { font-size: .76rem; align-self: start; }
 .product-options summary { cursor: pointer; }
-.product-dialog-image img.product-photo-foreground { object-fit: contain; }
-.service-dialog-image { aspect-ratio: auto; height: min(52dvh, 32rem); }
 
 @media (max-width: 510px) {
   .catalog-grid { grid-template-columns: minmax(0, 1fr); }
   .service-dialog { overflow-y: auto; overscroll-behavior: contain; }
-  .service-dialog-image { height: min(65dvh, 30rem); }
+  .service-dialog-image img { max-height: min(52dvh, 30rem); }
 }
 .booking-submit { display: flex; justify-content: center; }
 

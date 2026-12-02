@@ -16,7 +16,7 @@ const schema = z.object({
 });
 
 function bookingClock() {
-  const now = new Date();
+  const now = new Date(Math.ceil(Date.now() / 60_000) * 60_000);
   const today = boliviaDate(now);
   const currentTime = new Intl.DateTimeFormat('en-GB', {
     timeZone: site.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -37,7 +37,8 @@ export async function GET(request: Request) {
       date.data, service.durationMinutes ?? legacyDurationMinutes, earliest,
     );
     return Response.json({ times }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch {
+  } catch (error) {
+    console.error('No se pudieron consultar los horarios.', error instanceof Error ? error.name : 'Error');
     return Response.json({ message: 'No pudimos consultar los horarios.' }, { status: 503 });
   }
 }
