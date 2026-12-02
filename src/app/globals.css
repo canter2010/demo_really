@@ -250,7 +250,7 @@ details > p, .product-card details > label { margin-block: .6rem; }
   html { scroll-padding-top: 4.5rem; }
   .studio-nav { min-height: 3.8rem; }
   .studio-nav, .nav-actions { gap: .35rem; }
-  .studio-nav .nav-brand { width: clamp(6.5rem, 29vw, 7.4rem); }
+  .studio-nav .nav-brand { width: clamp(7rem, 31vw, 8rem); }
   .nav-booking { padding-inline: .6rem; font-size: .68rem; }
   .studio-nav .menu-toggle { width: 2.75rem; padding: 0; }
   .discovery-grid { grid-template-columns: 1fr; }

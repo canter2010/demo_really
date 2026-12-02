@@ -32,7 +32,7 @@ export function StudioPage() {
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <header className="studio-header">
         <nav className="studio-nav studio-shell" aria-label="Navegación principal">
-          <a href="#" onClick={() => setMobileOpen(false)}><BrandLogo className="nav-brand block w-25 sm:w-28" /></a>
+          <a href="#" onClick={() => setMobileOpen(false)}><BrandLogo className="nav-brand block w-27 sm:w-30" /></a>
           <ul id="studio-navigation" className={`studio-nav-links ${mobileOpen ? 'is-open' : ''}`}>
             <li><a href="#" onClick={() => setMobileOpen(false)}>Inicio</a></li>
             {navigation.map(([label, id]) => <li key={id}><a href={`#${id}`} onClick={() => setMobileOpen(false)}>{label}</a></li>)}
