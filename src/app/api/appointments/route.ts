@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { modalities, services } from '@/data/studio';
 import { site } from '@/config/site';
 import { listAvailableTimes, reserveAppointmentSlot } from '@/lib/appointment-slots.server';
-import { bookingOpeningTime, legacyDurationMinutes } from '@/lib/booking-time';
+import { fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from '@/lib/booking-time';
 import { boliviaDate } from '@/lib/studio';
 
 export const runtime = 'nodejs';
@@ -21,7 +21,7 @@ function bookingClock() {
   const currentTime = new Intl.DateTimeFormat('en-GB', {
     timeZone: site.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(now);
-  return { today, currentTime };
+  return shiftBookingTime(today, currentTime, preparationMinutes);
 }
 
 export async function GET(request: Request) {
@@ -31,10 +31,10 @@ export async function GET(request: Request) {
   if (!date.success || !service) {
     return Response.json({ message: 'Selecciona un servicio y una fecha válidos.' }, { status: 400 });
   }
-  const { today, currentTime } = bookingClock();
+  const earliest = bookingClock();
   try {
-    const times = date.data < today ? [] : await listAvailableTimes(
-      date.data, service.durationMinutes ?? legacyDurationMinutes, date.data === today ? currentTime : '',
+    const times = date.data < earliest.slice(0, 10) ? [] : await listAvailableTimes(
+      date.data, service.durationMinutes ?? legacyDurationMinutes, earliest,
     );
     return Response.json({ times }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
@@ -52,18 +52,17 @@ export async function POST(request: Request) {
     return Response.json({ message: 'Selecciona un servicio válido.' }, { status: 400 });
   }
 
-  if (slot.data.time < bookingOpeningTime) {
-    return Response.json({ message: 'Las citas comienzan a las 8:00 a. m.' }, { status: 400 });
+  const duration = service.durationMinutes ?? legacyDurationMinutes;
+  if (!fitsBookingHours(slot.data.date, slot.data.time, duration)) {
+    return Response.json({ message: 'El servicio debe quedar dentro del horario de 8:00 a. m. a 8:00 p. m.' }, { status: 400 });
   }
 
-  const { today, currentTime } = bookingClock();
-
-  if (slot.data.date < today || (slot.data.date === today && slot.data.time <= currentTime)) {
-    return Response.json({ message: 'Elige una fecha y hora futuras.' }, { status: 400 });
+  if (slot.data.date + 'T' + slot.data.time < bookingClock()) {
+    return Response.json({ message: 'Reserva con al menos una hora de anticipación.' }, { status: 400 });
   }
 
   try {
-    const reserved = await reserveAppointmentSlot({ ...slot.data, durationMinutes: service.durationMinutes ?? legacyDurationMinutes });
+    const reserved = await reserveAppointmentSlot({ ...slot.data, durationMinutes: duration });
     return reserved
       ? Response.json({ reserved: true })
       : Response.json({ message: 'El servicio y su hora de preparación se cruzan con otra cita. Elige otro horario.' }, { status: 409 });

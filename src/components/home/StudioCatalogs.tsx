@@ -1,48 +1,60 @@
 'use client';
 
 import Image from 'next/image';
-import { Package } from 'lucide-react';
-import { useState } from 'react';
+import { X } from 'lucide-react';
+import { useId, useRef } from 'react';
 import type { Product } from '@/data/studio';
 import { whatsappUrl } from '@/lib/studio';
 
-export function ProductCard({ item }: { item: Product }) {
-  const price = item.salePrice ?? item.price;
-  const [quantity, setQuantity] = useState('1');
-  const validQuantity = Number.isSafeInteger(Number(quantity)) && Number(quantity) > 0;
-  const url = validQuantity ? whatsappUrl([
-    'Hola, Really Style Studio. Quisiera consultar por un producto.',
-    `${item.demo ? 'Producto de referencia' : 'Producto'}: ${item.name}`,
-    `Cantidad: ${quantity}`,
-    price !== undefined && `Precio publicado: ${price} Bs`,
-    '¿Podrían confirmar si tienen un producto similar, su precio y disponibilidad?',
-  ].filter(Boolean).join('\n')) : undefined;
+export function ProductPriceLink({ product, className }: { product: Pick<Product, 'name'>; className: string }) {
+  const url = whatsappUrl('Hola, Really Style Studio. Quisiera consultar el precio de ' + product.name + '.');
 
-  return <article className="studio-card service-card product-card">
-    <div className="service-photo product-photo">
-      {item.image
-        ? <Image src={item.image} alt="" fill sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
-        : <Package size={25} className="service-icon" aria-hidden="true" />}
-    </div>
-    <div className="service-card-body">
-      <p className="eyebrow">Productos en venta</p>
-      <h3>{item.name}</h3>
-      <div className="catalog-card-details">
-        {item.demo && <p>Producto de referencia</p>}
-        <details className="product-options">
-          <summary>Elegir cantidad</summary>
+  return url && (
+    <a className={className} href={url} target="_blank" rel="noreferrer" aria-label={'Consultar precio de ' + product.name + ' por WhatsApp'}>
+      Consultar precio
+    </a>
+  );
+}
+
+export function ProductPhoto({ src, sizes }: { src: string; sizes: string }) {
+  return (
+    <Image className="product-photo-foreground" src={src} alt="" fill sizes={sizes} />
+  );
+}
+
+export function ProductCard({ item }: { item: Product }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  return (
+    <article className="studio-card service-card product-card">
+      <button type="button" className="service-photo product-photo" aria-haspopup="dialog" aria-label={`Ver foto de ${item.name}`} onClick={() => dialog.current?.showModal()}>
+        <ProductPhoto src={item.image.replace(/-natural\.webp$/, '-recorte.webp')} sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
+      </button>
+      <div className="service-card-body">
+        <h3>{item.name}</h3>
+        <p>{item.description}</p>
+        <div className="card-bottom">
+          <ProductPriceLink product={item} className="text-link" />
+        </div>
+      </div>
+      <dialog ref={dialog} className="service-dialog product-dialog" aria-labelledby={titleId}>
+        <div className="service-dialog-header">
+          <h3 id={titleId}>{item.name}</h3>
+          <button type="button" className="studio-button icon-button" aria-label="Cerrar producto" onClick={() => dialog.current?.close()}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="service-dialog-image product-dialog-image">
+          <ProductPhoto src={item.image} sizes="(max-width: 760px) 90vw, 46rem" />
+        </div>
+        <div className="service-dialog-body">
           <p>{item.description}</p>
-          {item.brand && <p>{item.brand}</p>}
-          {item.available !== undefined && <p>{item.available ? 'Disponibilidad sujeta a confirmación' : 'Actualmente no disponible'}</p>}
-          <label>Cantidad<input type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
-          {!validQuantity && <p className="field-error">Ingresa una cantidad entera mayor que cero.</p>}
-        </details>
-      </div>
-      <div className="card-bottom">
-        <strong>{price === undefined ? 'Consultar precio' : <>{item.salePrice !== undefined && item.price !== undefined && <><s>{item.price} Bs</s>{' '}</>}{price} Bs</>}</strong>
-        {url && <a className="text-link" href={url} target="_blank" rel="noreferrer" aria-label={`Consultar ${item.name} por WhatsApp`}>Consultar</a>}
-        {!whatsappUrl('Consulta') && <p>WhatsApp pendiente de configuración.</p>}
-      </div>
-    </div>
-  </article>;
+          <div className="card-bottom">
+            <ProductPriceLink product={item} className="studio-button primary-button" />
+          </div>
+        </div>
+      </dialog>
+    </article>
+  );
 }

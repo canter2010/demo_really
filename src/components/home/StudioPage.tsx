@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Droplet, Menu, MessageCircle, Scissors, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Menu, MessageCircle, X } from 'lucide-react';
 import { AnnouncementCarousel } from '@/components/announcements/AnnouncementCarousel';
 import { AppointmentReminder } from '@/components/reservations/AppointmentReminder';
 import { BookingForm } from '@/components/reservations/BookingForm';
@@ -64,24 +64,8 @@ export function StudioPage() {
         </section>
         <AppointmentReminder />
 
-        <section className="discovery" aria-labelledby="discovery-title">
-          <h2 id="discovery-title">¿Qué te gustaría hacer hoy?</h2>
-          <div className="discovery-grid">
-            {([
-              ['Corte y barba', 'Dale forma a tu estilo', Scissors],
-              ['Textura y color', 'Explora ondas, mechas y color', Sparkles],
-              ['Cuidado personal', 'Elige un tratamiento', Droplet],
-            ] as const).map(([label, detail, Icon]) => (
-              <a key={label} className="discovery-link" href="#servicios" onClick={() => setCategory(label)}>
-                <span className="discovery-icon"><Icon size={18} aria-hidden="true" /></span>
-                <span><strong>{label}</strong><small>{detail}</small></span>
-                <ArrowUpRight size={17} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        </section>
         <Section id="anuncios" title="Anuncios">
-          <AnnouncementCarousel onSelectService={(slug) => setSelection({ slug })} onSelectProducts={() => setCategory(productCategory)} />
+          <AnnouncementCarousel />
         </Section>
         <Section id="servicios" title="Servicios">
           <div className="filters" aria-label="Categorías de servicios">
@@ -140,15 +124,7 @@ export function StudioPage() {
           </dialog>
         </Section>
         <Section id="reservas" title="Reserva tu cita" description="Elige un servicio y tu horario preferido.">
-          <div className="booking-layout">
-            <aside className="booking-location" aria-label="Ubicación de la casa del estilista">
-              <h3>Casa del estilista</h3>
-              <a className="studio-button booking-map-button" href={site.homeMapsUrl} aria-label="Abrir en Google Maps" target="_blank" rel="noreferrer">
-                Google Maps <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
-            </aside>
-            <BookingForm selection={selection} />
-          </div>
+          <BookingForm selection={selection} />
         </Section>
       </main>
       <footer className="studio-footer">

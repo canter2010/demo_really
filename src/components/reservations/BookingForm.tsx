@@ -1,10 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, House, MapPin } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Building2, House, MapPin } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
+import { site } from '@/config/site';
 import { diagnosisNotice, modalities, services } from '@/data/studio';
 import { saveAppointmentReminder } from './AppointmentReminder';
 import { boliviaDate, durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
@@ -54,13 +55,14 @@ const modalityIcons = [House, MapPin, Building2];
 const defaultValues: Booking = { name: '', service: '', variant: '', modality: '', date: '', time: '', address: '', references: '', notes: '' };
 
 export function BookingForm({ selection }: { selection?: { slug: string } }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const pendingRequest = useRef(false);
   const [reserving, setReserving] = useState(false);
   const [reservationError, setReservationError] = useState('');
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<{ message: string; failed?: boolean }>();
   const attempt = useRef<{ key: string; requestId: string } | undefined>(undefined);
-  const { register, control, getValues, setValue, setError, handleSubmit, formState: { errors } } = useForm<Booking>({
+  const { register, control, getValues, setValue, setError, clearErrors, handleSubmit, formState: { errors } } = useForm<Booking>({
     resolver: zodResolver(schema), defaultValues,
   });
   const selected = useWatch({ control, name: 'service' });
@@ -71,6 +73,37 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   const query = selected && date ? new URLSearchParams({ date, service: selected }).toString() : '';
   const availabilityKey = query + ':' + revision;
   const result = query && availability?.key === availabilityKey ? availability : undefined;
+
+  const syncBookingFields = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return false;
+
+    // Browsers can restore native controls without emitting change events.
+    const fields = new FormData(form);
+    const serviceValue = String(fields.get('service') ?? '');
+    const dateValue = String(fields.get('date') ?? '');
+    const serviceChanged = serviceValue !== getValues('service');
+    const dateChanged = dateValue !== getValues('date');
+    if (!serviceChanged && !dateChanged) return false;
+
+    if (serviceChanged) {
+      setValue('service', serviceValue, { shouldValidate: true });
+      setValue('variant', '');
+    }
+    if (dateChanged) setValue('date', dateValue, { shouldValidate: true });
+    setValue('time', '');
+    clearErrors('time');
+    return true;
+  }, [clearErrors, getValues, setValue]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(syncBookingFields);
+    window.addEventListener('pageshow', syncBookingFields);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pageshow', syncBookingFields);
+    };
+  }, [syncBookingFields]);
 
   useEffect(() => {
     if (!query) return;
@@ -189,7 +222,20 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   const field = (name: keyof Booking) => errors[name] && <p id={`${name}-error`} className="field-error">{errors[name]?.message}</p>;
   const a11y = (name: keyof Booking) => ({ 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? `${name}-error` : undefined });
   return (
-    <form className="booking-form studio-card" onSubmit={(event) => void handleSubmit(submit)(event)} onChange={() => setReservationError('')} noValidate>
+    <form
+      ref={formRef}
+      className="booking-form studio-card"
+      onFocusCapture={syncBookingFields}
+      onSubmit={(event) => {
+        if (syncBookingFields()) {
+          event.preventDefault();
+          return;
+        }
+        void handleSubmit(submit)(event);
+      }}
+      onChange={() => setReservationError('')}
+      noValidate
+    >
       <div className="field-grid">
         <label>Nombre completo<input autoComplete="name" {...register('name')} {...a11y('name')} />{field('name')}</label>
         <label>Servicio<select {...register('service', { onChange: () => { setValue('variant', ''); setValue('time', ''); } })} {...a11y('service')}>
@@ -217,6 +263,14 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
         </div>
         {field('modality')}
       </fieldset>
+      {modality === 'Barbería' && (
+        <aside className="booking-location" aria-label="Ubicación de la barbería">
+          <h3>{site.barbershop.name}</h3>
+          <a className="studio-button booking-map-button" href={site.barbershop.mapsUrl} target="_blank" rel="noreferrer">
+            Google Maps <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </aside>
+      )}
       <div className="field-grid booking-time-fields">
         <label>Fecha preferida<input type="date" min={boliviaDate()} {...register('date', { onChange: () => setValue('time', '') })} {...a11y('date')} />{field('date')}</label>
         <div>

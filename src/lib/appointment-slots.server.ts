@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import postgres from 'postgres';
-import { bookingOpeningTime, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
+import { fitsBookingHours, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
 
 type Slot = { date: string; time: string; requestId: string; durationMinutes: number };
 const schema = `
@@ -124,7 +124,7 @@ export async function reserveAppointmentSlot({ date, time, requestId, durationMi
 type Interval = { starts_at: string; ends_at: string };
 type LegacyClock = { appointment_date: string; appointment_time: string };
 
-export async function listAvailableTimes(date: string, duration: number, after: string) {
+export async function listAvailableTimes(date: string, duration: number, earliest: string) {
   const from = shiftBookingTime(date, '00:00', -preparationMinutes);
   const until = shiftBookingTime(date, '00:00', 24 * 60 + duration);
   const legacyFrom = shiftBookingTime(date, '00:00', -preparationMinutes - legacyDurationMinutes);
@@ -161,7 +161,7 @@ export async function listAvailableTimes(date: string, duration: number, after: 
   const available: string[] = [];
   for (let minute = 0; minute < 24 * 60; minute += 15) {
     const time = shiftBookingTime(date, '00:00', minute).slice(11);
-    if (time < bookingOpeningTime || time <= after) continue;
+    if (!fitsBookingHours(date, time, duration) || date + 'T' + time < earliest) continue;
     const start = shiftBookingTime(date, time, -preparationMinutes);
     const end = shiftBookingTime(date, time, duration);
     if (!intervals.some((interval) => interval.starts_at < end && interval.ends_at > start)) {

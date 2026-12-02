@@ -4,8 +4,8 @@ export const site = {
   locale: 'es-BO',
   timeZone: 'America/La_Paz',
   url: process.env.NEXT_PUBLIC_SITE_URL || undefined,
-  homeMapsUrl: 'https://maps.app.goo.gl/EnY5hcnfDV9HXpE4A?g_st=aw',
-  whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || undefined,
+  barbershop: { name: 'Willy\'s Barber Company', mapsUrl: 'https://maps.app.goo.gl/K5EEbsNx7viagpAD8' },
+  whatsappNumber: '59167507221',
 } as const;
 
 export function getSiteOrigin(): URL | undefined {

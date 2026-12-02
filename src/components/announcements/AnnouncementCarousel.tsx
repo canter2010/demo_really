@@ -1,15 +1,22 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperInstance } from 'swiper';
 import { A11y, Autoplay, Keyboard } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { announcements, services } from '@/data/studio';
-import { priceLabel } from '@/lib/studio';
+import { products } from '@/data/studio';
+import { ProductPhoto, ProductPriceLink } from '@/components/home/StudioCatalogs';
 import 'swiper/css';
 
-export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { onSelectService: (slug: string) => void; onSelectProducts: () => void }) {
+const featuredGroups = [
+  { slug: 'grupo-2303', image: '/images/products/grupo-2303-natural.webp', name: 'Productos Nishman', description: 'Ceras y pastas para fijar, definir y dar textura al peinado.' },
+  { slug: 'grupo-2295', image: '/images/products/grupo-2295-natural.webp', name: 'Pastas y ceras Nishman con acabado mate', description: 'Opciones de fijación y textura para peinados sin brillo.' },
+  { slug: 'grupo-2300', image: '/images/products/grupo-2300-natural.webp', name: 'Ceras Nishman Aqua Wax 07 y 08', description: 'Ceras para moldear el cabello con acabado brillante o mate.' },
+];
+
+const slides = [...featuredGroups, ...products];
+
+export function AnnouncementCarousel() {
   const swiperApi = useRef<SwiperInstance>(null);
   const [reducedMotion, setReducedMotion] = useState(true);
 
@@ -25,10 +32,6 @@ export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { on
     preference.addEventListener('change', sync);
     return () => preference.removeEventListener('change', sync);
   }, []);
-
-  const slides = announcements.filter((item) => item.active)
-    .sort((first, second) => second.priority - first.priority);
-  if (!slides.length) return null;
 
   return (
     <div
@@ -51,27 +54,20 @@ export function AnnouncementCarousel({ onSelectService, onSelectProducts }: { on
         keyboard={{ enabled: true, onlyInViewport: true }}
         speed={reducedMotion ? 0 : 420}
       >
-        {slides.map((item) => {
-          const service = services.find(({ slug }) => slug === item.serviceSlug);
-          const href = service ? '#reservas' : '#servicios';
-          const select = service ? () => onSelectService(service.slug) : onSelectProducts;
-
-          return (
-            <SwiperSlide key={item.id}>
-              <article className="announcement-slide">
-                <div className="announcement-art">
-                  <Image src={item.image} alt="" fill style={{ objectPosition: service?.imagePosition }} sizes="(max-width: 510px) 100vw, 50vw" />
-                </div>
-                <div className="announcement-copy">
-                  <h3 className="font-display text-2xl sm:text-4xl">{item.title}</h3>
-                  {service?.price !== undefined && <p><strong>{priceLabel(service)}</strong>{service.diagnosis && ' · Diagnóstico previo'}</p>}
-                  <p>{item.description}</p>
-                  <a href={href} onClick={select} className="studio-button primary-button">{service ? 'Reservar cita' : 'Ver productos'}</a>
-                </div>
-              </article>
-            </SwiperSlide>
-          );
-        })}
+        {slides.map((item) => (
+          <SwiperSlide key={item.slug}>
+            <article className="announcement-slide">
+              <div className="announcement-art">
+                <ProductPhoto src={item.image} sizes="(max-width: 510px) 100vw, 50vw" />
+              </div>
+              <div className="announcement-copy">
+                <h3 className="font-display text-2xl sm:text-4xl">{item.name}</h3>
+                <p>{item.description}</p>
+                <ProductPriceLink product={item} className="studio-button primary-button" />
+              </div>
+            </article>
+          </SwiperSlide>
+        ))}
       </Swiper>
     </div>
   );

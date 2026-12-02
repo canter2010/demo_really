@@ -31,7 +31,6 @@ Copia `.env.example` a `.env.local` cuando dispongas de datos reales. Las variab
 | Variable | Uso previsto |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | URL pública completa del sitio, incluido `https://`. |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Número comercial internacional en dígitos, sin `+` ni espacios. |
 
 ## Organización
 

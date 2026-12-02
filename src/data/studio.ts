@@ -35,35 +35,57 @@ export const services: readonly Service[] = [
 export type Product = {
   slug: string;
   name: string;
-  category: string;
-  description: string;
-  brand?: string;
-  price?: number;
-  salePrice?: number;
-  available?: boolean;
-  image?: string;
-  demo?: boolean;
-};
-export const products: readonly Product[] = [
-  { slug: 'crema-para-rizos', image: '/images/products/crema-para-rizos.webp', name: 'Crema para rizos', category: 'Textura', demo: true, description: 'Ejemplo de crema para definir ondas y rizos.' },
-];
-
-type Announcement = {
-  id: string;
-  title: string;
   description: string;
   image: string;
-  serviceSlug?: string;
-  active: boolean;
-  priority: number;
 };
 
-export const announcements: readonly Announcement[] = [
-  { id: 'corte', title: 'Corte', description: 'Elige el corte que va contigo.', image: '/images/studio/estudio-01.webp', serviceSlug: 'corte', active: true, priority: 8 },
-  { id: 'corte-barba', title: 'Corte y barba', description: 'El precio depende del corte y el perfilado.', image: '/images/services/cliente-corte-y-barba.webp', serviceSlug: 'corte-y-barba', active: true, priority: 7 },
-  { id: 'ondas', title: 'Ondulado, semi ondulado o afro', description: 'El precio final depende de la cantidad de cabello y la zona.', image: '/images/studio/estudio-09.webp', serviceSlug: 'ondulacion', active: true, priority: 6 },
-  { id: 'tinte', title: 'Tinte de toda la cabeza', description: 'El precio final depende del largo, la cantidad y el tono que buscas.', image: '/images/services/cliente-coloracion.webp', serviceSlug: 'coloracion', active: true, priority: 5 },
-  { id: 'mechas', title: 'Mechas a tu medida', description: 'El precio final depende de cuánto cabello quieras iluminar.', image: '/images/services/cliente-mechas.webp', serviceSlug: 'mechas', active: true, priority: 4 },
-  { id: 'facial', title: 'Limpieza facial profunda', description: 'Reserva tu sesión de cuidado facial.', image: '/images/services/cliente-limpieza-facial.webp', serviceSlug: 'limpieza-facial', active: true, priority: 3 },
-  { id: 'hidratacion', title: 'Hidratación capilar', description: 'Un cuidado para dar suavidad y facilitar el peinado.', image: '/images/services/cliente-hidratacion.webp', serviceSlug: 'hidratacion', active: true, priority: 2 },
+export const products: readonly Product[] = [
+  {
+    slug: 'nishman-s2',
+    name: 'Nishman S2 Spider Wax Tarantula',
+    description: 'Cera fibrosa para moldear el cabello y definir mechones.',
+    image: '/images/products/nishman-s2-natural.webp',
+  },
+  {
+    slug: 'nishman-s1',
+    name: 'Nishman S1 Spider Wax Black Widow',
+    description: 'Cera fibrosa para dar textura y fijar el peinado.',
+    image: '/images/products/nishman-s1-natural.webp',
+  },
+  {
+    slug: 'nishman-m4',
+    name: 'Nishman M4 Matte Finish',
+    description: 'Cera de fijación muy fuerte con acabado mate.',
+    image: '/images/products/nishman-m4-natural.webp',
+  },
+  {
+    slug: 'nishman-m1',
+    name: 'Nishman M1 Defining Matte Paste Argan',
+    description: 'Pasta con argán para definir el peinado con acabado mate.',
+    image: '/images/products/nishman-m1-natural.webp',
+  },
+  {
+    slug: 'nishman-m5',
+    name: 'Nishman M5 Fibre Paste',
+    description: 'Pasta fibrosa para dar textura y volumen con acabado mate.',
+    image: '/images/products/nishman-m5-natural.webp',
+  },
+  {
+    slug: 'nishman-m6',
+    name: 'Nishman M6 Pliable Matte Inca Inchi',
+    description: 'Cera flexible para dar forma al peinado con acabado mate.',
+    image: '/images/products/nishman-m6-natural.webp',
+  },
+  {
+    slug: 'nishman-07',
+    name: 'Nishman 07 Aqua Wax Gold One',
+    description: 'Cera a base de agua para fijar el peinado con brillo.',
+    image: '/images/products/nishman-07-natural.webp',
+  },
+  {
+    slug: 'nishman-08',
+    name: 'Nishman 08 Aqua Wax Matte',
+    description: 'Cera para moldear el cabello con acabado mate.',
+    image: '/images/products/nishman-08-natural.webp',
+  },
 ];
