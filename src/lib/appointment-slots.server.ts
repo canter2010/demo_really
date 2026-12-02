@@ -159,7 +159,7 @@ export async function listAvailableTimes(date: string, duration: number, now: st
   }
 
   const candidates = new Set<string>();
-  for (let minute = 8 * 60; minute <= 20 * 60; minute += 60) {
+  for (let minute = 8 * 60; minute <= 20 * 60; minute += 30) {
     candidates.add(shiftBookingTime(date, '00:00', minute).slice(11));
   }
   for (const interval of intervals) {
