@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import postgres from 'postgres';
-import { bookingClosingTime, bookingOpeningTime, bookingPreparationStart, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
+import { bookingClosingTime, bookingOpeningTime, bookingNoticeCutoff, legacyDurationMinutes, preparationMinutes, shiftBookingTime } from './booking-time';
 
 type Slot = { date: string; time: string; requestId: string; durationMinutes: number };
 const schema = `
@@ -58,7 +58,7 @@ function getLocalDatabase() {
 }
 
 export async function reserveAppointmentSlot({ date, time, requestId, durationMinutes }: Slot) {
-  const start = bookingPreparationStart(date, time);
+  const start = date + 'T' + time;
   const end = shiftBookingTime(date, time, durationMinutes);
   const legacyLowerBound = shiftBookingTime(start.slice(0, 10), start.slice(11), -legacyDurationMinutes);
   const legacyUpperBound = shiftBookingTime(date, time, durationMinutes + preparationMinutes);
@@ -158,16 +158,23 @@ export async function listAvailableTimes(date: string, duration: number, now: st
     });
   }
 
+  intervals.sort((first, second) => first.starts_at.localeCompare(second.starts_at));
   const available: string[] = [];
   const closing = date + 'T' + bookingClosingTime;
   for (let candidate = date + 'T' + bookingOpeningTime; candidate <= closing;) {
     const time = candidate.slice(11);
-    const start = bookingPreparationStart(date, time);
+    const start = date + 'T' + time;
     const end = shiftBookingTime(date, time, duration);
-    if (start >= now && !intervals.some((interval) => interval.starts_at < end && interval.ends_at > start)) {
-      available.push(time);
+    const conflict = intervals.find((interval) => interval.starts_at < end && interval.ends_at > start);
+    if (conflict) {
+      const endMinute = Number(conflict.ends_at.slice(14));
+      candidate = shiftBookingTime(conflict.ends_at.slice(0, 10), conflict.ends_at.slice(11), (30 - endMinute % 30) % 30);
+      continue;
     }
-    candidate = shiftBookingTime(date, time, 60);
+    if (bookingNoticeCutoff(date, time) >= now) available.push(time);
+    if (candidate === closing) break;
+    const nextHour = shiftBookingTime(date, time, 60);
+    candidate = nextHour < closing ? nextHour : closing;
   }
   return available;
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { modalities, services } from '@/data/studio';
 import { site } from '@/config/site';
 import { listAvailableTimes, reserveAppointmentSlot } from '@/lib/appointment-slots.server';
-import { bookingPreparationStart, fitsBookingHours, legacyDurationMinutes } from '@/lib/booking-time';
+import { bookingNoticeCutoff, fitsBookingHours, legacyDurationMinutes } from '@/lib/booking-time';
 import { boliviaDate } from '@/lib/studio';
 
 export const runtime = 'nodejs';
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
 
   const duration = service.durationMinutes ?? legacyDurationMinutes;
   if (!fitsBookingHours(slot.data.time)) {
-    return Response.json({ message: 'Elige una hora en punto entre las 8:00 a. m. y las 7:00 p. m.' }, { status: 400 });
+    return Response.json({ message: 'Elige un horario en punto o a media hora entre las 8:00 a. m. y las 7:00 p. m.' }, { status: 400 });
   }
 
-  if (bookingPreparationStart(slot.data.date, slot.data.time) < bookingClock()) {
+  if (bookingNoticeCutoff(slot.data.date, slot.data.time) < bookingClock()) {
     return Response.json({ message: 'Reserva con al menos una hora de anticipación.' }, { status: 400 });
   }
 
