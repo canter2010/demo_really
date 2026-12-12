@@ -7,7 +7,7 @@ import { A11y, Autoplay } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 
-const slides = [
+export const slides = [
   { file: 'estudio-amplio-07', label: 'Estación de barbería con un corte terminado', position: 'right center' },
   { file: 'estudio-ajuste-04', label: 'Degradado visto desde atrás dentro de la barbería', position: '42% 47%' },
   { file: 'estudio-rostro-08', label: 'Acabado con textura y degradado lateral', position: '54% 42%' },

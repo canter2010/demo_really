@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowUpRight, Building2, House, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -56,6 +57,7 @@ const modalityIcons = [House, MapPin, Building2];
 const defaultValues: Booking = { name: '', service: '', variant: '', modality: '', date: '', time: '', address: '', references: '', notes: '' };
 
 export function BookingForm({ selection }: { selection?: { slug: string } }) {
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const pendingRequest = useRef(false);
   const [reserving, setReserving] = useState(false);
@@ -198,6 +200,10 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...slot, requestId }),
       });
+      if (response.status === 401) {
+        router.replace('/?auth=login&turno=1');
+        return;
+      }
       if (!response.ok) {
         const result = await response.json().catch(() => null);
         const error = result?.message || 'No pudimos comprobar la hora. Intenta de nuevo.';

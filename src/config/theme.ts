@@ -1,6 +1,6 @@
 export const theme = {
   light: 'light',
   dark: 'dark',
-  defaultTheme: 'system',
+  defaultTheme: 'dark',
   storageKey: 'really-style-studio-theme',
 } as const;

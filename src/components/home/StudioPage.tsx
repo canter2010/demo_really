@@ -1,12 +1,12 @@
 'use client';
 
+import { logout } from '@/app/auth';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Menu, MessageCircle, X } from 'lucide-react';
 import { AnnouncementCarousel } from '@/components/announcements/AnnouncementCarousel';
 import { AppointmentReminder } from '@/components/reservations/AppointmentReminder';
 import { BookingForm } from '@/components/reservations/BookingForm';
-import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Section } from '@/components/ui/Section';
 import { site } from '@/config/site';
@@ -36,13 +36,9 @@ export function StudioPage() {
           <ul id="studio-navigation" className={`studio-nav-links ${mobileOpen ? 'is-open' : ''}`}>
             <li><a href="#" onClick={() => setMobileOpen(false)}>Inicio</a></li>
             {navigation.map(([label, id]) => <li key={id}><a href={`#${id}`} onClick={() => setMobileOpen(false)}>{label}</a></li>)}
-            <li className="nav-theme-mobile">
-              <span className="nav-theme-label">Tema visual</span>
-              <ThemeToggle />
-            </li>
           </ul>
           <div className="nav-actions">
-            <div className="nav-theme-desktop"><ThemeToggle /></div>
+            <form action={logout}><button className="text-link" type="submit">Salir</button></form>
             <a className="studio-button primary-button nav-booking" href="#reservas" onClick={() => setMobileOpen(false)}>Reservar cita</a>
             <button className="studio-button menu-toggle" type="button" aria-controls="studio-navigation" aria-expanded={mobileOpen} aria-label="Menú" onClick={() => setMobileOpen(!mobileOpen)}><Menu size={21} aria-hidden="true" /></button>
           </div>

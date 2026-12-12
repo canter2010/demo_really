@@ -1,5 +1,5 @@
-import RegistroView from '@/views/RegistroView';
+import { redirect } from 'next/navigation';
 
 export default function RegisterPage() {
-  return <RegistroView />;
+  redirect('/?auth=register');
 }

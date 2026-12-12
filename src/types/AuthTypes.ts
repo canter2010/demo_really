@@ -3,7 +3,7 @@ export interface RegisterRequest {
     username: string;
     password: string;
     name: string;
-    ci: string;
+    fechaNacimiento: string;
     telefono: number;
     email: string;
     role: string;

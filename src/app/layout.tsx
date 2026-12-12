@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { getSiteOrigin, site } from '@/config/site';
 import './globals.css';
+import './entry.css';
 
 const montserrat = localFont({
   src: '../../node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2',

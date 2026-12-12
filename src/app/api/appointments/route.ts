@@ -1,3 +1,4 @@
+import { hasSession } from '@/lib/session';
 import { z } from 'zod';
 import { modalities, services } from '@/data/studio';
 import { site } from '@/config/site';
@@ -44,6 +45,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!(await hasSession())) {
+    return Response.json({ message: 'Inicia sesión para reservar tu turno.' }, { status: 401 });
+  }
   const slot = schema.safeParse(await request.json().catch(() => null));
   if (!slot.success) {
     return Response.json({ message: 'Revisa la fecha y hora.' }, { status: 400 });
