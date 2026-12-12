@@ -8,9 +8,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NextThemesProvider
       attribute="data-theme"
-      defaultTheme={theme.defaultTheme}
+      forcedTheme={theme.dark}
       storageKey={theme.storageKey}
-      enableSystem
+      enableSystem={false}
       enableColorScheme={false}
     >
       {children}

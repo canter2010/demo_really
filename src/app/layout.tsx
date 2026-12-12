@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang={site.locale} suppressHydrationWarning>
+    <html lang={site.locale} data-theme="dark" suppressHydrationWarning>
       <body className={`${montserrat.variable} ${playfair.variable}`}>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
