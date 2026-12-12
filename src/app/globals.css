@@ -107,7 +107,7 @@ html { scroll-padding-top: 6rem; }
 .skip-link { position: fixed; inset: 1rem auto auto 1rem; z-index: 20; padding: .75rem; background: var(--surface); transform: translateY(-160%); }
 .skip-link:focus { transform: none; }
 .studio-header { position: sticky; inset-block-start: 0; z-index: 10; background: var(--background); border-bottom: 1px solid var(--border); }
-.studio-nav { position: relative; min-height: 4.85rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.studio-nav { position: relative; min-height: 4.85rem; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 1rem; }
 .studio-nav-links, .nav-actions, .studio-actions, .filters, .card-bottom { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
 .studio-nav-links { gap: clamp(.65rem, 1.3vw, 1.6rem); font-size: .77rem; font-weight: 650; }
 .nav-theme-mobile { display: none; }
@@ -531,4 +531,20 @@ button.service-photo { width: 100%; cursor: zoom-in; }
     opacity: 0;
     transform: translateY(12px);
   }
+}
+
+.studio-nav > a { grid-area: 1 / 2; justify-self: center; }
+.studio-nav-links { grid-area: 1 / 1; }
+.studio-nav .nav-actions { grid-area: 1 / 3; justify-self: end; }
+@media (max-width: 1050px) {
+  .studio-nav-links { grid-area: auto; }
+  .studio-nav .nav-actions { display: contents; }
+  .studio-nav .menu-toggle { grid-area: 1 / 1; justify-self: start; }
+  .studio-nav .nav-booking { grid-area: 1 / 3; justify-self: end; }
+  .studio-nav .nav-actions form { grid-area: 1 / 1; justify-self: end; }
+}
+@media (max-width: 520px) {
+  .studio-nav .nav-brand { width: clamp(5rem, 28vw, 7rem); }
+  .studio-nav .nav-booking { padding: .4rem; font-size: .65rem; text-align: center; }
+  .studio-nav .nav-actions form button { font-size: .73rem; padding: 0; }
 }

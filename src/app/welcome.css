@@ -15,8 +15,8 @@
 .feature, .shelf { padding-block: clamp(3rem,6vw,6rem); border-bottom: 1px solid var(--border); }
 .feature-nav { justify-content: center; }
 .welcome-inner { text-align: center; }
-.welcome-bar { display: grid; grid-template-columns: 1fr auto 1fr; }
-.welcome-logo { grid-column: 2; }
+.welcome-bar { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+.welcome-logo { grid-area: 1 / 2; justify-self: center; }
 .welcome-bar .account-login { grid-column: 3; justify-self: end; white-space: nowrap; }
 .feature-photo img { object-fit: contain; }
 .feature h2 { font-size: clamp(3.1rem,6.4vw,6rem); margin: 1.3rem 0; }
