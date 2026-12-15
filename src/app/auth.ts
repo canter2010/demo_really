@@ -38,11 +38,31 @@ export async function authenticate(signup: boolean, form: FormData, booking = fa
         }
         return 'Revisa tus datos y escribe el teléfono solo con números.';
       }
-      token = await register({ ...user.data, name: user.data.username, role: 'PUBLIC' });
+      //token = await register({ ...user.data, name: user.data.username, role: 'PUBLIC' });
+      token = await register({
+        username: user.data.email,
+        password: user.data.password,
+        name: user.data.username,
+        ci: undefined,
+        birthDate: user.data.fechaNacimiento,
+        telefono: user.data.telefono,
+        email: user.data.email,
+        role: 'PUBLIC'  
+      });
       registered = true;
     }
     if (!token) token = await login(result.data);
   } catch (error) {
+     console.error('========== ERROR DEL REGISTRO ==========');
+
+    if (isAxiosError(error)) {
+      console.error('Status:', error.response?.status);
+      console.error('Respuesta:', error.response?.data);
+      console.error('Mensaje:', error.message);
+      console.error('URL:', error.config?.url);
+    } else {
+      console.error(error);
+    }
     if (registered) redirect(loginAfterSignup);
     const status = isAxiosError(error) && error.response?.status;
     if (status === 409) return 'El nombre o correo ya está registrado.';

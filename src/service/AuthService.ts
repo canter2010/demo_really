@@ -8,7 +8,6 @@ const api = axios.create({
   timeout: 45000,
   maxRedirects: 0,
 });
-
 export async function login(data: LoginRequest) {
   return (await api.post<AuthResponse>('/login', data)).data?.accessToken;
 }
