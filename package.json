@@ -28,6 +28,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
     "react-router-dom": "^7.18.7",
+    "sharp": "0.35.5",
     "swiper": "^14.4.0",
     "tailwindcss": "^4.3.5",
     "yup": "^1.7.1",

@@ -37,6 +37,7 @@ export type Product = {
   name: string;
   description: string;
   image: string;
+  thumbnail?: string;
 };
 
 export const products: readonly Product[] = [

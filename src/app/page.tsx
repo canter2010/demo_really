@@ -5,10 +5,13 @@ import { Entry } from '@/components/Entry';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { WelcomeGallery } from '@/components/home/WelcomeGallery';
 import { ProductShelf, StudioShowcase } from '@/components/home/StudioShowcase';
+import { hasStudioSession } from '@/lib/studio-auth.server';
+import { studioDestination } from '@/lib/studio-admin.server';
 import { hasSession } from '@/lib/session';
 import './welcome.css';
 
 export default async function Welcome({ searchParams }: { searchParams: Promise<{ turno?: string }> }) {
+  if (await hasStudioSession()) redirect(await studioDestination());
   if (await hasSession()) redirect((await searchParams).turno === '1' ? '/inicio#reservas' : '/inicio');
   return (
     <div className="welcome">

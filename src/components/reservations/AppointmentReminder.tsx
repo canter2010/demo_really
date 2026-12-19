@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
-import { modalities, services } from '@/data/studio';
+import { modalities, type Service } from '@/data/studio';
 import { boliviaDate, durationLabel } from '@/lib/studio';
 
 const key = 'really-studio-appointment-reminder';
@@ -51,7 +51,7 @@ function parseReminder(raw: string | null) {
   }
 }
 
-export function AppointmentReminder() {
+export function AppointmentReminder({ services }: { services: readonly Service[] }) {
   const reminder = parseReminder(useSyncExternalStore(subscribe, readReminder, () => null));
   if (!reminder || reminder.date < boliviaDate()) return null;
   const service = services.find(({ slug }) => slug === reminder.service);
@@ -63,7 +63,7 @@ export function AppointmentReminder() {
 
   return (
     <section className="appointment-reminder" aria-labelledby="appointment-reminder-title">
-      <Image className="appointment-reminder-photo" src={`/images/services/${service.slug}.webp?v=2`} alt="" width={96} height={96} />
+      <Image className="appointment-reminder-photo" src={service.image ?? `/images/services/${service.slug}.webp?v=2`} alt="" width={96} height={96} />
       <div className="appointment-reminder-summary">
         <div>
           <h2 id="appointment-reminder-title">Recordatorio de reserva</h2>

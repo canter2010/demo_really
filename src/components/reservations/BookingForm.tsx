@@ -8,7 +8,7 @@ import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { site } from '@/config/site';
-import { diagnosisNotice, modalities, services } from '@/data/studio';
+import { diagnosisNotice, modalities, type Service } from '@/data/studio';
 import { saveAppointmentReminder } from './AppointmentReminder';
 import { boliviaDate, durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
 
@@ -28,8 +28,9 @@ function isGoogleMapsLink(value: string) {
   }
 }
 
-const schema = z.object({
+const bookingFields = z.object({
   name: z.string().trim().min(1, 'Escribe tu nombre completo.'),
+  barber: z.string(),
   service: z.string().min(1, 'Selecciona un servicio.'),
   variant: z.string(),
   modality: z.string().refine((value) => modalities.some((item) => item === value), 'Selecciona una modalidad.'),
@@ -38,7 +39,9 @@ const schema = z.object({
   address: z.string().trim(),
   references: z.string().trim(),
   notes: z.string().trim(),
-}).superRefine((data, context) => {
+});
+
+const bookingSchema = (services: readonly Service[]) => bookingFields.superRefine((data, context) => {
   const service = services.find(({ slug }) => slug === data.service);
   if (service?.variants && !service.variants.includes(data.variant)) {
     context.addIssue({ code: 'custom', path: ['variant'], message: 'Selecciona un tipo de ondulación.' });
@@ -52,11 +55,11 @@ const schema = z.object({
   }
 });
 
-type Booking = z.infer<typeof schema>;
+type Booking = z.infer<typeof bookingFields>;
 const modalityIcons = [House, MapPin, Building2];
-const defaultValues: Booking = { name: '', service: '', variant: '', modality: '', date: '', time: '', address: '', references: '', notes: '' };
+const defaultValues: Booking = { name: '', barber: '', service: '', variant: '', modality: '', date: '', time: '', address: '', references: '', notes: '' };
 
-export function BookingForm({ selection }: { selection?: { slug: string } }) {
+export function BookingForm({ selection, services, barbers }: { selection?: { slug: string }; services: readonly Service[]; barbers: ReadonlyArray<{ slug: string; name: string }> }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const pendingRequest = useRef(false);
@@ -66,14 +69,15 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
   const [locationNotice, setLocationNotice] = useState<{ message: string; failed?: boolean }>();
   const attempt = useRef<{ key: string; requestId: string } | undefined>(undefined);
   const { register, control, getValues, setValue, setError, clearErrors, handleSubmit, reset, formState: { errors } } = useForm<Booking>({
-    resolver: zodResolver(schema), defaultValues,
+    resolver: zodResolver(bookingSchema(services).refine(data => !barbers.length || barbers.some(item => item.slug === data.barber), { path: ['barber'], message: 'Selecciona un barbero.' })), defaultValues,
   });
   const selected = useWatch({ control, name: 'service' });
+  const barber = useWatch({ control, name: 'barber' });
   const modality = useWatch({ control, name: 'modality' });
   const date = useWatch({ control, name: 'date' });
   const [availability, setAvailability] = useState<{ key: string; times?: string[] }>();
   const [revision, setRevision] = useState(0);
-  const query = selected && date ? new URLSearchParams({ date, service: selected }).toString() : '';
+  const query = selected && date && (!barbers.length || barber) ? new URLSearchParams({ date, service: selected, barber }).toString() : '';
   const availabilityKey = query + ':' + revision;
   const result = query && availability?.key === availabilityKey ? availability : undefined;
 
@@ -170,6 +174,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
       'Hola, Really Style Studio. Quisiera solicitar una cita.',
       `Nombre: ${data.name}`, `Servicio: ${booked.name}`,
       booked.variants && `Variante: ${data.variant}`, `Modalidad: ${data.modality}`,
+      data.barber && `Barbero: ${barbers.find(item => item.slug === data.barber)?.name}`,
       `Fecha: ${data.date}`, `Hora: ${data.time}`,
       data.modality === 'Domicilio' && `${isGoogleMapsLink(data.address) ? 'Ubicación en Google Maps' : 'Dirección'}: ${data.address}`,
       data.modality === 'Domicilio' && data.references && `Referencias: ${data.references}`,
@@ -184,7 +189,7 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
     }
 
     const reminder = { service: data.service, date: data.date, time: data.time };
-    const slot = { ...reminder, modality: data.modality };
+    const slot = { ...reminder, customerName: data.name, modality: data.modality, barber: data.barber || undefined };
     const key = JSON.stringify(slot);
     if (attempt.current?.key !== key) {
       attempt.current = { key, requestId: crypto.randomUUID() };
@@ -285,12 +290,16 @@ export function BookingForm({ selection }: { selection?: { slug: string } }) {
           </a>
         </aside>
       )}
+      {barbers.length > 0 && <label>Barbero<select {...register('barber', { onChange: () => setValue('time', '') })} {...a11y('barber')}>
+        <option value="">Selecciona un barbero</option>
+        {barbers.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+      </select>{field('barber')}</label>}
       <div className="field-grid booking-time-fields">
         <label>Fecha preferida<input type="date" min={boliviaDate()} {...register('date', { onChange: () => setValue('time', '') })} {...a11y('date')} />{field('date')}</label>
         <div>
           <label>Hora preferida
             <select {...register('time')} {...a11y('time')} disabled={!result?.times?.length}>
-              <option value="">{!query ? 'Elige servicio y fecha' : !result ? 'Consultando horarios…' : !result.times ? 'Horarios no disponibles' : !result.times.length ? 'Sin horarios libres' : 'Selecciona una hora'}</option>
+              <option value="">{!query ? barbers.length && !barber ? 'Elige un barbero' : 'Elige servicio y fecha' : !result ? 'Consultando horarios…' : !result.times ? 'Horarios no disponibles' : !result.times.length ? 'Sin horarios libres' : 'Selecciona una hora'}</option>
               {result?.times?.map((time) => <option key={time} value={time}>{time}</option>)}
             </select>
           </label>
