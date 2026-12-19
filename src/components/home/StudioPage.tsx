@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { signOut } from '@/app/acceso/actions';
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Menu, MessageCircle, X } from 'lucide-react';
 import { AnnouncementCarousel } from '@/components/announcements/AnnouncementCarousel';
@@ -10,15 +11,18 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Section } from '@/components/ui/Section';
 import { site } from '@/config/site';
-import { navigation, products, services, type Service } from '@/data/studio';
+import type { Barber, Promotion } from '@/lib/studio-admin.server';
+import { navigation, type Product, type Service } from '@/data/studio';
 import { durationLabel, priceLabel, whatsappUrl } from '@/lib/studio';
 import { ProductCard } from './StudioCatalogs';
 import { StudioHeroCarousel } from './StudioHeroCarousel';
 
 const productCategory = 'Productos en venta';
-const categories = ['Todos', ...new Set(services.map((service) => service.category)), productCategory];
 
-export function StudioPage() {
+export function StudioPage({ services, products, barbers, promotions }: {
+  services: Service[]; products: Product[]; barbers: Barber[]; promotions: Promotion[];
+}) {
+  const categories = ['Todos', ...new Set(services.map(service => service.category)), productCategory];
   const [mobileOpen, setMobileOpen] = useState(false);
   const [category, setCategory] = useState('Todos');
   const serviceDialog = useRef<HTMLDialogElement>(null);
@@ -36,6 +40,7 @@ export function StudioPage() {
           <ul id="studio-navigation" className={`studio-nav-links ${mobileOpen ? 'is-open' : ''}`}>
             <li><a href="#" onClick={() => setMobileOpen(false)}>Inicio</a></li>
             {navigation.map(([label, id]) => <li key={id}><a href={`#${id}`} onClick={() => setMobileOpen(false)}>{label}</a></li>)}
+            <li><form action={signOut}><button className="text-link" type="submit">Cerrar sesión</button></form></li>
             <li className="nav-theme-mobile">
               <span className="nav-theme-label">Tema visual</span>
               <ThemeToggle />
@@ -62,10 +67,10 @@ export function StudioPage() {
           </div>
           <StudioHeroCarousel />
         </section>
-        <AppointmentReminder />
+        <AppointmentReminder services={services} />
 
         <Section id="anuncios" title="Anuncios">
-          <AnnouncementCarousel />
+          <AnnouncementCarousel products={products} promotions={promotions} />
         </Section>
         <Section id="servicios" title="Servicios">
           <div className="filters" aria-label="Categorías de servicios">
@@ -123,8 +128,17 @@ export function StudioPage() {
             </>}
           </dialog>
         </Section>
+        {barbers.length > 0 && <Section id="equipo" title="Nuestro equipo">
+          <div className="catalog-grid">
+            {barbers.map(barber => <article className="studio-card" key={barber.slug}>
+              {barber.image && <div className="service-photo"><Image src={barber.image} alt="" fill sizes="(max-width: 510px) 100vw, 33vw" /></div>}
+              <h3>{barber.name}</h3>
+              <p>{barber.description}</p>
+            </article>)}
+          </div>
+        </Section>}
         <Section id="reservas" title="Reserva tu cita" description="Elige un servicio y tu horario preferido.">
-          <BookingForm selection={selection} />
+          <BookingForm selection={selection} services={services} barbers={barbers} />
         </Section>
       </main>
       <footer className="studio-footer">

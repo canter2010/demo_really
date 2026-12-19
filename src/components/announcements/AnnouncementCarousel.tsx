@@ -4,19 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperInstance } from 'swiper';
 import { A11y, Autoplay, Keyboard } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { products } from '@/data/studio';
+import type { Product } from '@/data/studio';
+import type { Promotion } from '@/lib/studio-admin.server';
 import { ProductPhoto, ProductPriceLink } from '@/components/home/StudioCatalogs';
 import 'swiper/css';
 
-const featuredGroups = [
-  { slug: 'grupo-2303', image: '/images/products/grupo-2303-natural.webp', name: 'Productos Nishman', description: 'Ceras y pastas para dar textura, volumen y control, con acabados mate o brillantes.' },
-  { slug: 'grupo-2295', image: '/images/products/grupo-2295-natural.webp', name: 'Pastas y ceras Nishman con acabado mate', description: 'Pastas y ceras para dar textura y volumen, con fijación flexible o ultra fuerte y acabado mate.' },
-  { slug: 'grupo-2300', image: '/images/products/grupo-2300-natural.webp', name: 'Ceras Nishman Aqua Wax 07 y 08', description: 'Ceras a base de agua con fijación fuerte y duradera. La 07 da alto brillo y la 08 deja un acabado mate natural.' },
-];
 
-const slides = [...featuredGroups, ...products];
 
-export function AnnouncementCarousel() {
+export function AnnouncementCarousel({ products, promotions }: { products: Product[]; promotions: Promotion[] }) {
+  const slides = [...promotions, ...products];
   const swiperApi = useRef<SwiperInstance>(null);
   const [reducedMotion, setReducedMotion] = useState(true);
 
@@ -32,6 +28,8 @@ export function AnnouncementCarousel() {
     preference.addEventListener('change', sync);
     return () => preference.removeEventListener('change', sync);
   }, []);
+
+  if (!slides.length) return null;
 
   return (
     <div

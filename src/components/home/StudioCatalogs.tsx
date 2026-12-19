@@ -29,7 +29,7 @@ export function ProductCard({ item }: { item: Product }) {
   return (
     <article className="studio-card service-card product-card">
       <button type="button" className="service-photo product-photo" aria-haspopup="dialog" aria-label={`Ver foto de ${item.name}`} onClick={() => dialog.current?.showModal()}>
-        <ProductPhoto src={item.image.replace(/-natural\.webp$/, '-recorte.webp')} sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
+        <ProductPhoto src={item.thumbnail ?? item.image} sizes="(max-width: 374px) 100vw, (max-width: 760px) 50vw, 33vw" />
       </button>
       <div className="service-card-body">
         <h3>{item.name}</h3>
